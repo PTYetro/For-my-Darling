@@ -13,28 +13,39 @@ const QRCode = require('qrcode');
 // [新增] 引入 bcryptjs 用于密码加密
 const bcrypt = require('bcryptjs');
 
+const localSecretsPath = path.join(__dirname, 'config', 'secrets.json');
+const localSecrets = fs.existsSync(localSecretsPath)
+  ? JSON.parse(fs.readFileSync(localSecretsPath, 'utf8'))
+  : {};
+
+function getSecret(key, fallback = '') {
+  if (Object.prototype.hasOwnProperty.call(localSecrets, key)) return localSecrets[key];
+  if (Object.prototype.hasOwnProperty.call(process.env, key)) return process.env[key];
+  return fallback;
+}
+
 const app = express();
 app.set('trust proxy', 1);
 const db = new sqlite3.Database('./cms.db');
-const PORT = process.env.PORT || 3000;
-const SESSION_SECRET = process.env.SESSION_SECRET || 'change-this-session-secret';
+const PORT = getSecret('PORT', 3000);
+const SESSION_SECRET = getSecret('SESSION_SECRET', 'change-this-session-secret');
 
 // --- 🔒 管理员安全配置 (硬编码部分) ---
-const ADMIN_USER = process.env.ADMIN_USER || 'admin';
-const ADMIN_PASS = process.env.ADMIN_PASS || 'change-me';
+const ADMIN_USER = getSecret('ADMIN_USER', 'admin');
+const ADMIN_PASS = getSecret('ADMIN_PASS', 'change-me');
 
 // --- 📧 邮件服务配置 ---
 const transporter = nodemailer.createTransport({
-    host: process.env.SMTP_HOST || "smtp.exmail.qq.com",
-    port: Number(process.env.SMTP_PORT || 465),
-    secure: process.env.SMTP_SECURE !== 'false',
+    host: getSecret('SMTP_HOST', "smtp.exmail.qq.com"),
+    port: Number(getSecret('SMTP_PORT', 465)),
+    secure: String(getSecret('SMTP_SECURE', true)) !== 'false',
     auth: {
-        user: process.env.SMTP_USER || "", 
-        pass: process.env.SMTP_PASS || ""        
+        user: getSecret('SMTP_USER'), 
+        pass: getSecret('SMTP_PASS')        
     }
 });
 
-const NOTIFY_EMAIL = process.env.NOTIFY_EMAIL || ""; // 博主接收通知的邮箱
+const NOTIFY_EMAIL = getSecret('NOTIFY_EMAIL'); // 博主接收通知的邮箱
 
 const BLOGGER_ID = 0;
 const BLOGGER_NAME = "赵若昕(博主)";

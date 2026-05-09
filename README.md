@@ -64,19 +64,19 @@
 npm install
 ```
 
-2. 创建环境变量文件：
+2. 创建本地敏感配置文件：
 
 ```bash
-cp .env.example .env
+cp config/secrets.example.json config/secrets.json
 ```
 
 Windows PowerShell 可使用：
 
 ```powershell
-Copy-Item .env.example .env
+Copy-Item config/secrets.example.json config/secrets.json
 ```
 
-3. 修改 `.env` 中的管理员账号、密码、邮件服务和 session secret。
+3. 修改 `config/secrets.json` 中的管理员账号、密码、邮件服务和 session secret。
 
 4. 启动项目：
 
@@ -91,6 +91,8 @@ http://localhost:3000
 ```
 
 ## 环境变量
+
+后端会优先读取 `config/secrets.json`，如果该文件不存在，再读取 `.env` 或系统环境变量。`config/secrets.json` 已加入 `.gitignore`，用于保存本机或服务器上的真实敏感信息，不应提交到 GitHub。
 
 | 变量名 | 说明 |
 | --- | --- |
