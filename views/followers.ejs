@@ -1,0 +1,64 @@
+<!DOCTYPE HTML>
+<html>
+<head>
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
+  <link rel="manifest" href="/site.webmanifest">
+  <title>我的粉丝</title>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
+  <link rel="stylesheet" href="/assets/css/main.css" />
+</head>
+<body class="is-preload">
+<div id="wrapper">
+  <header id="header">
+    <a href="/profile" class="logo">返回个人中心</a>
+  </header>
+
+  <div id="main">
+    <header class="major">
+      <h1>👥 我的粉丝</h1>
+      <p>粉丝：<%= followerCount || 0 %> · 关注：<%= followingCount || 0 %></p>
+    </header>
+
+    <% if (followers && followers.length) { %>
+      <% followers.forEach(u => { %>
+        <div style="background:#fff; border:1px solid #eee; border-radius:10px; padding:14px 16px; margin-bottom:12px; display:flex; gap:12px; align-items:center;">
+          <img src="<%= u.avatar || '/images/default-avatar.png' %>" style="width:46px;height:46px;border-radius:50%;object-fit:cover;" onerror="this.src='/images/default-avatar.png'">
+          <div style="flex:1;">
+            <div style="font-weight:800;">
+              <a href="/user/<%= u.id %>"><%= u.nickname %></a>
+              <% if (u.i_follow) { %>
+                <span class="tag" style="background:#2ecc71;color:#fff;padding:2px 8px;border-radius:999px;font-size:12px;margin-left:8px;">互相关注</span>
+              <% } else { %>
+                <span class="tag" style="background:#f39c12;color:#fff;padding:2px 8px;border-radius:999px;font-size:12px;margin-left:8px;">关注了你</span>
+              <% } %>
+            </div>
+            <div style="color:#888; font-size:12px;"><%= u.signature || '' %></div>
+          </div>
+
+          <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end;">
+            <% if (!u.i_follow) { %>
+              <form method="POST" action="/follow/<%= u.id %>" style="margin:0;">
+                <button class="button small primary" type="submit">回关</button>
+              </form>
+            <% } else { %>
+              <form method="POST" action="/unfollow/<%= u.id %>" style="margin:0;">
+                <button class="button small" type="submit">取消关注</button>
+              </form>
+            <% } %>
+
+            <form method="POST" action="/remove-follower/<%= u.id %>" style="margin:0;" onsubmit="return confirm('确定移除该粉丝吗？');">
+              <button class="button small" type="submit">移除粉丝</button>
+            </form>
+          </div>
+        </div>
+      <% }) %>
+    <% } else { %>
+      <p style="color:#888;">暂无粉丝</p>
+    <% } %>
+  </div>
+</div>
+</body>
+</html>

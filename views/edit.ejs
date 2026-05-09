@@ -1,0 +1,117 @@
+<!DOCTYPE HTML>
+<html>
+<head>
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
+    <link rel="manifest" href="/site.webmanifest">
+    <title>编辑文章</title>
+    <link rel="stylesheet" href="/assets/css/main.css" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tinymce/6.8.2/tinymce.min.js"></script>
+    <script>
+        tinymce.init({
+            selector: '#content-editor',
+            
+            // 1. 语言与汉化 (保持不变)
+            language: 'zh_CN', 
+            language_url: '/zh_CN.js',
+            
+            // 2. 基础设置
+            images_upload_url: '/admin/upload-image',
+            automatic_uploads: true,
+            relative_urls: false, 
+            remove_script_host: false,
+            convert_urls: false,
+            branding: false,
+            promotion: false,
+            height: 600,
+            
+            // 3. [升级] 插件列表 (加量不加价)
+            // 增加了: media(视频), fullscreen(全屏), wordcount(字数), searchreplace(查找替换), autolink(自动链接)
+            plugins: 'image link lists table code media fullscreen wordcount emoticons preview searchreplace autolink insertdatetime charmap autosave codesample',
+            
+            // 4. [升级] 工具栏 (排版更整齐)
+            toolbar: 
+                'undo redo | blocks fontfamily fontsize | ' +
+                'bold italic underline strikethrough forecolor backcolor | ' +
+                'alignleft aligncenter alignright alignjustify | ' +
+                'bullist numlist outdent indent | ' +
+                'link image media table emoticons charmap | ' +
+                'removeformat fullscreen preview code',
+            
+            // 5. [核心修改] 超级右键菜单
+            // 现在的逻辑：不管点哪里，都有 复制/粘贴、格式、列表 这些基础选项
+            contextmenu: 'copy paste | link image table media | bold italic underline | removeformat | code',
+            
+            // 6. 开启底部状态栏 (显示字数)
+            statusbar: true,
+            
+            // 7. 允许右键菜单使用浏览器原生拼写检查 (按住 Ctrl + 右键)
+            browser_spellcheck: true
+        });
+    </script>
+    <style>
+        .admin-panel { max-width: 900px; margin: 2rem auto; padding: 2rem; background: #fff; color: #333; border-radius: 8px; }
+        .form-group { margin-bottom: 1.5rem; }
+        label { display: block; margin-bottom: 0.5rem; font-weight: bold; color: #444; }
+        input[type="text"], input[type="date"], input[type="number"], select, textarea { 
+            width: 100%; padding: 0.8rem; border: 1px solid #ccc; background: #f9f9f9; color: #333;
+        }
+        .row { display: flex; gap: 20px; }
+        .col { flex: 1; }
+        .current-img { max-width: 200px; margin-top: 10px; display: block; border: 1px solid #ddd; padding: 5px; }
+    </style>
+</head>
+<body>
+    <div class="admin-panel">
+        <h1>✏️ 编辑文章</h1>
+        <a href="/admin" class="button small">返回后台</a>
+        <hr />
+
+        <form action="/admin/edit/<%= article.id %>" method="post" enctype="multipart/form-data">
+            <div class="row">
+                <div class="col form-group">
+                    <label>文章标题</label>
+                    <input type="text" name="title" value="<%= article.title %>" required>
+                </div>
+                <div class="col form-group">
+                    <label>发布日期</label>
+                    <input type="date" name="date" value="<%= article.date %>" required>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col form-group">
+                    <label>所属分栏</label>
+                    <select name="category">
+                        <% categories.forEach(function(cat) { %>
+                            <option value="<%= cat.value %>" <%= article.category == cat.value ? 'selected' : '' %>>
+                                <%= cat.name %>
+                            </option>
+                        <% }); %>
+                    </select>
+                </div>
+                <div class="col form-group">
+                    <label>优先级 (数字越大越靠前)</label>
+                    <input type="number" name="priority" value="<%= article.priority %>">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>文章封面图 (如不修改请留空)</label>
+                <% if(article.image) { %>
+                    <small>当前图片：</small>
+                    <img src="/<%= article.image %>" class="current-img">
+                <% } %>
+                <input type="file" name="cover_image" accept="image/*" style="margin-top: 10px;">
+            </div>
+
+            <div class="form-group">
+                <label>文章内容</label>
+                <textarea id="content-editor" name="content" rows="15"><%= article.content %></textarea>
+            </div>
+            <button type="submit" class="primary fit">保存修改</button>
+        </form>
+    </div>
+</body>
+</html>

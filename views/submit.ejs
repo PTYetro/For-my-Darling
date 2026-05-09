@@ -1,0 +1,91 @@
+<!DOCTYPE HTML>
+<html>
+<head>
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
+    <link rel="manifest" href="/site.webmanifest">
+    <title>发布文章</title>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
+    <link rel="stylesheet" href="/assets/css/main.css" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tinymce/6.8.2/tinymce.min.js"></script>
+    <script>
+        tinymce.init({
+            selector: '#content-editor',
+            language: 'zh_CN', 
+            language_url: '/zh_CN.js',
+            height: 500,
+            plugins: 'image link lists table code wordcount emoticons preview',
+            toolbar: 'undo redo | blocks fontfamily fontsize | bold italic underline | alignleft aligncenter alignright | bullist numlist | link image emoticons',
+            images_upload_url: '/upload-image', // 复用后台的上传接口
+            branding: false
+        });
+    </script>
+</head>
+<body class="is-preload">
+
+    <div id="wrapper">
+        <header id="header"><a href="/" class="logo">返回首页</a></header>
+
+        <div id="main">
+            <header class="major">
+                <h1>✍️ 发布文章</h1>
+                <p>分享你的观点与故事</p>
+            </header>
+
+            <form action="/article/submit" method="post" enctype="multipart/form-data">
+                <div class="fields">
+                    <div class="field">
+                        <label>文章标题</label>
+                        <input type="text" name="title" required placeholder="请输入标题" />
+                    </div>
+                    
+                    <div class="field">
+                        <label>选择分类</label>
+                        <select name="category" required>
+                            <% if (categories.length === 0) { %>
+                                <option value="" disabled selected>暂无允许投稿的分类</option>
+                            <% } else { %>
+                                <% categories.forEach(function(cat) { %>
+                                    <option value="<%= cat.value %>"><%= cat.name %></option>
+                                <% }); %>
+                            <% } %>
+                        </select>
+                        <% if (categories.length === 0) { %>
+                            <small style="color:red;">当前没有开放投稿的分类，暂时无法发布。</small>
+                        <% } %>
+                    </div>
+
+                    <div class="field">
+                        <label>封面图片</label>
+                        <input type="file" name="cover_image" accept="image/*" />
+                    </div>
+
+                    <div class="field">
+                        <label>正文内容</label>
+                        <textarea id="content-editor" name="content"></textarea>
+                    </div>
+                </div>
+                
+                <ul class="actions special">
+                    <li><input type="submit" value="提交审核" class="primary" /></li>
+                    <li><a href="/" class="button">取消</a></li>
+                </ul>
+            </form>
+        </div>
+        
+        <div id="copyright">
+            <ul><li>&copy; <%= settings.site_title %></li></ul>
+        </div>
+    </div>
+
+    <script src="/assets/js/jquery.min.js"></script>
+    <script src="/assets/js/jquery.scrollex.min.js"></script>
+    <script src="/assets/js/jquery.scrolly.min.js"></script>
+    <script src="/assets/js/browser.min.js"></script>
+    <script src="/assets/js/breakpoints.min.js"></script>
+    <script src="/assets/js/util.js"></script>
+    <script src="/assets/js/main.js"></script>
+</body>
+</html>

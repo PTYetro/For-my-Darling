@@ -1,0 +1,50 @@
+<!DOCTYPE HTML>
+<html>
+<head>
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
+    <link rel="manifest" href="/site.webmanifest">
+    <title>后台登录</title>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
+    <link rel="stylesheet" href="/assets/css/main.css" />
+    <style>
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            background-color: #f4f4f4;
+            margin: 0;
+        }
+        .login-box {
+            background: white;
+            padding: 3rem;
+            border-radius: 8px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+            width: 100%;
+            max-width: 400px;
+            text-align: center;
+        }
+        .login-box h2 { margin-bottom: 2rem; color: #212931; }
+        .login-box input { margin-bottom: 1rem; width: 100%; border: 2px solid #eee; background: #fafafa; }
+        .login-box button { width: 100%; }
+        .error-msg { color: #e74c3c; margin-bottom: 1rem; display: block; }
+    </style>
+</head>
+<body>
+    <div class="login-box">
+        <h2>🔒 管理员登录</h2>
+        <% if (typeof error !== 'undefined' && error) { %>
+            <span class="error-msg"><%= error %></span>
+        <% } %>
+        <form action="/login" method="post">
+            <input type="text" name="username" placeholder="账号" required autocomplete="off">
+            <input type="password" name="password" placeholder="密码" required>
+            <button type="submit" class="primary">登录</button>
+        </form>
+        <p style="margin-top: 1rem; font-size: 0.8rem; color:#aaa;"><a href="/">返回网站首页</a></p>
+    </div>
+</body>
+</html>

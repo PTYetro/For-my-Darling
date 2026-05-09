@@ -1,0 +1,81 @@
+<!DOCTYPE HTML>
+<html>
+<head>
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
+  <link rel="manifest" href="/site.webmanifest">
+    <title>用户登录 - <%= settings.site_title %></title>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
+    <link rel="stylesheet" href="/assets/css/main.css" />
+    <style>
+        body { display: flex; justify-content: center; align-items: center; min-height: 100vh; background-color: #f4f4f4; margin: 0; }
+        .auth-box { background: white; padding: 2rem 3rem; border-radius: 8px; box-shadow: 0 4px 20px rgba(0,0,0,0.1); width: 100%; max-width: 400px; text-align: center; }
+        .auth-box h2 { margin-bottom: 2rem; color: #212931; }
+        .auth-box input { margin-bottom: 1rem; width: 100%; border: 2px solid #eee; background: #fafafa; padding: 0.8rem; border-radius: 4px; }
+        .auth-box button { width: 100%; }
+        .error-msg { color: #e74c3c; margin-bottom: 1rem; display: block; font-size: 0.9rem; }
+        .links { margin-top: 1rem; font-size: 0.8rem; color: #aaa; }
+        .links a { border-bottom: none; color: #18bfef; }
+        .success-msg { color:#2ecc71; margin-bottom:1rem; display:block; font-size:0.9rem; }
+
+    </style>
+</head>
+<body>
+    <div class="auth-box">
+        <h2>👋 欢迎回来</h2>
+        <% if (typeof error !== 'undefined' && error) { %>
+            <span class="error-msg"><%= error %></span>
+        <% } %>
+        <% if (typeof msg !== 'undefined' && msg) { %>
+            <span class="success-msg"><%= msg %></span>
+        <% } %>
+        
+        <form id="loginForm" action="/login-user" method="post">
+            <input type="text" id="loginEmail" name="email"
+                   placeholder="注册邮箱（博主可输入管理员账号）"
+                   required inputmode="email" autocomplete="username">
+            <input type="password" name="password" placeholder="密码" required autocomplete="current-password">
+            <button type="submit" class="primary">登录</button>
+          </form>
+          
+          <script>
+          (() => {
+            const ADMIN_USER = 'zhaoruoxin666'; // 与 server3.js 保持一致
+            const form = document.getElementById('loginForm');
+            const emailEl = document.getElementById('loginEmail');
+          
+            function isEmail(v) {
+              return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+            }
+          
+            emailEl.addEventListener('input', () => {
+              emailEl.setCustomValidity('');
+            });
+          
+            form.addEventListener('submit', (e) => {
+              const v = (emailEl.value || '').trim();
+              if (!v) return;
+          
+              // ✅ 管理员账号例外：允许不带 @
+              if (v === ADMIN_USER) return;
+          
+              // 其他用户：必须是邮箱格式
+              if (!isEmail(v)) {
+                e.preventDefault();
+                emailEl.setCustomValidity('请输入正确的邮箱地址（博主可输入管理员账号）');
+                emailEl.reportValidity();
+                emailEl.focus();
+              }
+            });
+          })();
+          </script>
+          
+        
+        <div class="links">
+            没有账号？ <a href="/register">免费注册</a> | <a href="/forgot-password">忘记密码</a> | <a href="/">返回首页</a>
+        </div>
+    </div>
+</body>
+</html>

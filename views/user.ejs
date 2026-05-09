@@ -1,0 +1,116 @@
+<!DOCTYPE HTML>
+<html>
+<head>
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
+  <link rel="manifest" href="/site.webmanifest">
+  <title><%= targetUser.nickname %> 的主页</title>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
+  <link rel="stylesheet" href="/assets/css/main.css" />
+</head>
+<body class="is-preload">
+<div id="wrapper">
+
+  <header id="header">
+    <a href="/" class="logo">返回首页</a>
+  </header>
+
+  <div id="main">
+    <header class="major">
+      <h1>👤 <%= targetUser.nickname %></h1>
+      <p style="color:#777;"><%= targetUser.signature || '' %></p>
+    </header>
+
+    <section style="display:flex; gap:18px; flex-wrap:wrap; align-items:center; margin-bottom:18px;">
+      <div style="display:flex; align-items:center; gap:14px;">
+        <img src="<%= targetUser.avatar || '/images/default-avatar.png' %>"
+             style="width:74px; height:74px; border-radius:50%; object-fit:cover; border:3px solid #fff; box-shadow:0 3px 10px rgba(0,0,0,.12);"
+             onerror="this.src='/images/default-avatar.png'">
+        <div>
+          <div style="display:flex; gap:18px;">
+            <div>
+              <div style="font-weight:800; color:#18bfef; font-size:18px;"><%= followerCount || 0 %></div>
+              <div style="color:#777; font-size:12px;">粉丝</div>
+            </div>
+            <div>
+              <div style="font-weight:800; color:#18bfef; font-size:18px;"><%= followingCount || 0 %></div>
+              <div style="color:#777; font-size:12px;">关注</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-left:auto;">
+        <% if (!currentUser) { %>
+          <a href="/login-user" class="button small primary">登录后关注</a>
+        <% } else if (currentUser.id === targetUser.id) { %>
+          <a href="/profile" class="button small">进入个人中心</a>
+        <% } else { %>
+          <% if (iFollow && theyFollow) { %>
+            <span class="tag" style="background:#2ecc71;color:#fff;padding:6px 10px;border-radius:6px; margin-right:8px;">互相关注</span>
+            <form method="POST" action="/unfollow/<%= targetUser.id %>" style="display:inline;">
+              <button type="submit" class="button small">取消关注</button>
+            </form>
+          <% } else if (iFollow && !theyFollow) { %>
+            <span class="tag" style="background:#18bfef;color:#fff;padding:6px 10px;border-radius:6px; margin-right:8px;">已关注</span>
+            <form method="POST" action="/unfollow/<%= targetUser.id %>" style="display:inline;">
+              <button type="submit" class="button small">取消关注</button>
+            </form>
+          <% } else if (!iFollow && theyFollow) { %>
+            <form method="POST" action="/follow/<%= targetUser.id %>" style="display:inline;">
+              <button type="submit" class="button small primary">回关</button>
+            </form>
+          <% } else { %>
+            <form method="POST" action="/follow/<%= targetUser.id %>" style="display:inline;">
+              <button type="submit" class="button small primary">关注</button>
+            </form>
+          <% } %>
+        <% } %>
+      </div>
+    </section>
+
+    <section>
+      <h3>📝 TA 发布的文章</h3>
+      <% if (articles && articles.length) { %>
+        <ul>
+          <% articles.forEach(a => { %>
+            <li style="margin-bottom:6px;">
+              <a href="/post/<%= a.id %>"><%= a.title %></a>
+              <span style="color:#999; font-size:12px; margin-left:8px;"><%= a.date || '' %></span>
+            </li>
+          <% }) %>
+        </ul>
+      <% } else { %>
+        <p style="color:#888;">暂无已发布文章</p>
+      <% } %>
+    </section>
+
+    <section style="margin-top:26px;">
+      <h3>💬 TA 的评论</h3>
+      <% if (!showComments) { %>
+        <p style="color:#888;">关注后可查看 TA 的评论列表。</p>
+      <% } else if (comments && comments.length) { %>
+        <ul>
+          <% comments.forEach(c => { %>
+            <li style="margin-bottom:10px; padding-bottom:10px; border-bottom:1px dashed #eee;">
+              <div style="color:#555; white-space:pre-wrap;"><%= c.content %></div>
+              <div style="color:#999; font-size:12px; margin-top:4px;">
+                <span><%= c.date || '' %></span>
+                <% if (c.article_id) { %>
+                  · <a href="/post/<%= c.article_id %>">《<%= c.article_title || '文章' %>》</a>
+                <% } %>
+              </div>
+            </li>
+          <% }) %>
+        </ul>
+      <% } else { %>
+        <p style="color:#888;">暂无评论</p>
+      <% } %>
+    </section>
+
+  </div>
+</div>
+</body>
+</html>

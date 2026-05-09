@@ -1,0 +1,736 @@
+<!DOCTYPE HTML>
+<html>
+<head>
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
+    <link rel="manifest" href="/site.webmanifest">
+    <title>后台管理</title>
+    <link rel="stylesheet" href="assets/css/main.css" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tinymce/6.8.2/tinymce.min.js"></script>
+    <script>
+        tinymce.init({
+            selector: '#content-editor',
+            
+            // 1. 语言与汉化 (保持不变)
+            language: 'zh_CN', 
+            language_url: '/zh_CN.js',
+            
+            // 2. 基础设置
+            images_upload_url: '/admin/upload-image',
+            automatic_uploads: true,
+            relative_urls: false, 
+            remove_script_host: false,
+            convert_urls: false,
+            branding: false,
+            promotion: false,
+            height: 600,
+            
+            // 3. [升级] 插件列表 (加量不加价)
+            // 增加了: media(视频), fullscreen(全屏), wordcount(字数), searchreplace(查找替换), autolink(自动链接)
+            plugins: 'image link lists table code media fullscreen wordcount emoticons preview searchreplace autolink insertdatetime charmap autosave codesample',
+            
+            // 4. [升级] 工具栏 (排版更整齐)
+            toolbar: 
+                'undo redo | blocks fontfamily fontsize | ' +
+                'bold italic underline strikethrough forecolor backcolor | ' +
+                'alignleft aligncenter alignright alignjustify | ' +
+                'bullist numlist outdent indent | ' +
+                'link image media table emoticons charmap | ' +
+                'removeformat fullscreen preview code',
+            
+            // 5. [核心修改] 超级右键菜单
+            // 现在的逻辑：不管点哪里，都有 复制/粘贴、格式、列表 这些基础选项
+            contextmenu: 'copy paste | link image table media | bold italic underline | removeformat | code',
+            
+            // 6. 开启底部状态栏 (显示字数)
+            statusbar: true,
+            
+            // 7. 允许右键菜单使用浏览器原生拼写检查 (按住 Ctrl + 右键)
+            browser_spellcheck: true
+        });
+    </script>
+    <style>
+        /* [魔法属性] 让锚点跳转变成平滑滚动 */
+        html { 
+            scroll-behavior: smooth;
+            font-size: 14px;
+         }
+
+        body { background-color: #f7f9fc; color: #333; margin: 0; }
+        
+        /* 布局铺满全屏，保留合适边距 */
+        .admin-wrapper { 
+            width: 100%;         
+            max-width: 100%;
+            margin: 0; 
+            padding: 20px 30px; 
+            box-sizing: border-box;
+        }
+
+        /*  管理员回复的高亮背景色 */
+        .admin-reply-row { background-color: #fffbfb; }
+        .admin-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; padding-bottom: 1rem; border-bottom: 2px solid #e1e4e8; }
+        .admin-header h1 { margin: 0; color: #212931; }
+        .btn-logout { background-color: #ff6b6b; color: white !important; border: none; padding: 0.5rem 1.2rem; border-radius: 4px; text-decoration: none; font-weight: bold; font-size: 0.9rem; }
+        .banned-row { background: #fff0f0; color: #999; }
+        
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 320px 1fr;
+            gap: 25px;
+            margin-bottom: 20px;
+        }
+        @media screen and (max-width: 1024px) { .dashboard-grid { grid-template-columns: 1fr; } }
+
+        .main-content {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            min-width: 0;
+        }
+
+        .card { background: white; padding: 1.5rem; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
+        .card h2 { font-size: 1.2rem; border-bottom: 1px solid #eee; padding-bottom: 10px; margin-bottom: 15px; color: #18bfef; display: flex; justify-content: space-between; align-items: center; }
+
+        .form-group { margin-bottom: 1rem; }
+        label { display: block; margin-bottom: 0.3rem; font-weight: bold; color: #555; font-size: 0.9rem; }
+        .help-text { display: block; font-size: 0.75rem; color: #888; margin-top: 3px; font-weight: normal; }
+        input[type="text"], input[type="date"], input[type="number"], select, textarea { 
+            width: 100%; padding: 0.6rem; border: 1px solid #ddd; border-radius: 4px; background: #fafafa; color: #333; font-size: 0.9rem;
+        }
+        input:focus, textarea:focus { border-color: #18bfef; background: white; }
+        button.small { font-size: 0.8rem; padding: 0 1rem; height: 2.5rem; line-height: 2.5rem; }
+
+        table { width: 100%; border-collapse: collapse; table-layout: auto; }
+        td, th { padding: 0.8rem; vertical-align: middle; border-bottom: 1px solid #eee; }
+        th { text-align: left; background: #f9f9f9; color: #666; font-size: 0.85rem; white-space: nowrap; }
+        
+        .mini-input { padding: 4px !important; height: 34px; font-size: 0.9rem !important; background: white !important; }
+        .btn-icon { background: none; border: none; cursor: pointer; font-size: 1.1rem; padding: 0 5px; }
+
+        .filter-toolbar { 
+            background: #f1f3f5; padding: 15px; border-radius: 6px; margin-bottom: 15px; 
+            display: flex; gap: 15px; align-items: flex-end; flex-wrap: wrap;
+        }
+        .filter-toolbar .field { flex: 1; min-width: 150px; }
+        
+        .pagination-bar { 
+            margin-top: 15px; padding-top: 15px; border-top: 1px solid #eee; 
+            display: flex; justify-content: space-between; align-items: center; 
+        }
+        .pagination-links a { 
+            display: inline-block; padding: 4px 10px; border: 1px solid #ddd; border-radius: 4px; 
+            margin-right: 5px; text-decoration: none; color: #333; font-size: 0.9rem; 
+        }
+        .pagination-links a.active { background: #18bfef; color: white; border-color: #18bfef; }
+        .tag { display: inline-block; padding: 2px 6px; border-radius: 4px; font-size: 0.75rem; color: #fff; background-color: #7f888f; white-space: nowrap; }
+        .btn-edit { color: #18bfef; text-decoration: none; font-weight: bold; margin-right: 10px; white-space: nowrap; }
+        .btn-del { color: #ff6b6b; text-decoration: none; white-space: nowrap; }
+
+        /* [新增] 评论详情弹窗样式 */
+        .modal-overlay { 
+            display: none; 
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; 
+            background: rgba(0,0,0,0.5); z-index: 2000; 
+            justify-content: center; align-items: center; 
+        }
+        .modal-box { 
+            background: white; width: 600px; max-width: 90%; 
+            border-radius: 8px; box-shadow: 0 4px 20px rgba(0,0,0,0.2); 
+            padding: 20px; display: flex; flex-direction: column; gap: 15px; 
+            animation: fadeIn 0.2s ease-out;
+        }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #eee; padding-bottom: 10px; }
+        .modal-body { max-height: 70vh; overflow-y: auto; }
+        .comment-preview-box { 
+            background: #f8f9fa; padding: 15px; border-radius: 4px; 
+            border: 1px solid #e9ecef; color: #333;
+            white-space: pre-wrap; /* 关键：保留换行和空格 */
+            word-break: break-word;
+            margin-bottom: 15px;
+            font-size: 0.95rem;
+            line-height: 1.6;
+        }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(-20px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body>
+    <div class="admin-wrapper">
+        
+        <div class="admin-header">
+            <div>
+                <h1>🔧 赵若昕个人网站控制台</h1>
+                <a href="/" target="_blank" style="font-size: 0.9rem; color: #888;">预览前台主页 &rarr;</a>
+            </div>
+            <a href="/logout" class="btn-logout">退出登录</a>
+        </div>
+
+        <div class="dashboard-grid">
+            
+            <div class="left-sidebar">
+                <div class="card">
+                    <h2>⚙️ 基础设置</h2>
+                    <form action="/admin/settings" method="post">
+                        <div class="form-group">
+                            <label>网站大标题</label>
+                            <textarea name="site_title" rows="2" style="resize:none;"><%= settings.site_title %></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label>主页介绍语</label>
+                            <textarea name="intro_text" rows="5" style="resize:none;"><%= settings.intro_text %></textarea>
+                        </div>
+                        <button type="submit" class="small primary fit">保存设置</button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="main-content">
+                
+                <div class="card">
+                    <h2>✍️ 发布新文章</h2>
+                    <form action="/admin/add" method="post" enctype="multipart/form-data">
+                        <div style="display: flex; gap: 15px;">
+                            <div class="form-group" style="flex: 2;">
+                                <label>文章标题</label>
+                                <input type="text" name="title" required placeholder="请输入标题...">
+                            </div>
+                            <div class="form-group" style="flex: 1;">
+                                <label>发布日期</label>
+                                <input type="date" name="date" required>
+                            </div>
+                        </div>
+
+                        <div style="display: flex; gap: 15px;">
+                            <div class="form-group" style="flex: 1;">
+                                <label>所属分栏</label>
+                                <select name="category">
+                                    <% categories.forEach(function(cat) { %>
+                                        <option value="<%= cat.value %>"><%= cat.name %></option>
+                                    <% }); %>
+                                </select>
+                            </div>
+                            <div class="form-group" style="flex: 1;">
+                                <label>优先级</label>
+                                <input type="number" name="priority" value="0">
+                                <span class="help-text">数字越大，首页显示越靠前</span>
+                            </div>
+                            <div class="form-group" style="flex: 1;">
+                                <label>封面图</label>
+                                <input type="file" name="cover_image" accept="image/*" style="padding: 0.3rem;">
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <textarea id="content-editor" name="content"></textarea>
+                        </div>
+                        <button type="submit" class="primary fit icon solid fa-paper-plane">立即发布</button>
+                    </form>
+                </div>
+
+                <div class="card" id="category-manage">
+                    <h2>🗂 分栏(导航)管理</h2>
+                    
+                    <div style="background:#f9f9f9; padding:15px; border-radius:4px; margin-bottom:20px; border:1px dashed #ddd;">
+                        <form action="/admin/category/add" method="post" style="display: flex; gap: 15px; align-items: flex-end;">
+                            <div class="form-group" style="flex: 2; margin-bottom: 0;">
+                                <label>新分栏名称 <span style="font-weight:normal;">(如: 摄影集)</span></label>
+                                <input type="text" name="name" required>
+                            </div>
+                            <div class="form-group" style="flex: 1; margin-bottom: 0;">
+                                <label>代号 <span style="font-weight:normal;">(纯英文)</span></label>
+                                <input type="text" name="value" required>
+                            </div>
+                            <div class="form-group" style="flex: 1; margin-bottom: 0;">
+                                <label>权重 <span style="font-weight:normal;">(数字大靠左)</span></label>
+                                <input type="number" name="priority" value="0">
+                            </div>
+                            <div class="field">
+                                <input type="checkbox" id="add_allow_submit" name="allow_submit">
+                                <label for="add_allow_submit">允许用户在此分类投稿</label>
+                            </div>
+                            <div class="form-group" style="flex: 1; margin-bottom: 0;">
+                                <button type="submit" class="small primary fit">+ 添加</button>
+                            </div>
+                           
+                        </form>
+                    </div>
+
+                    <table style="font-size: 0.9rem;">
+                        <thead>
+                            <tr>
+                                <th width="25%">名称</th>
+                                <th width="25%">代号 (Code)</th>
+                                <th width="15%">权重 (Priority)</th>
+                                <th width="15%" style="text-align: center;">允许投稿</th>
+                                <th width="20%">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <% categories.forEach(function(cat) { %>
+                                <tr>
+                                    <td>
+                                        <input type="text" name="name" value="<%= cat.name %>" class="mini-input" form="cat-form-<%= cat.id %>">
+                                    </td>
+                                    
+                                    <td>
+                                        <input type="text" name="value" value="<%= cat.value %>" class="mini-input" form="cat-form-<%= cat.id %>">
+                                    </td>
+                                    
+                                    <td>
+                                        <input type="number" name="priority" value="<%= cat.priority %>" class="mini-input" form="cat-form-<%= cat.id %>">
+                                    </td>
+                                    
+                                    <td style="text-align: center; vertical-align: middle;">
+                                        <!-- Massively 主题会隐藏 checkbox 本体，靠紧跟其后的 label:before 显示“方框” -->
+                                        <div class="field" style="margin:0; display:inline-flex; align-items:center; justify-content:center;">
+                                          <input type="checkbox"
+                                                 id="allow_submit_<%= cat.id %>"
+                                                 name="allow_submit"
+                                                 form="cat-form-<%= cat.id %>"
+                                                 <%= cat.allow_submit == 1 ? 'checked' : '' %>>
+                                          <label for="allow_submit_<%= cat.id %>" style="margin:0;">&nbsp;</label>
+                                        </div>
+                                      </td>
+                                      
+                                    
+                                    <td>
+                                        <form id="cat-form-<%= cat.id %>" action="/admin/category/update" method="POST" style="display:inline;">
+                                            <input type="hidden" name="id" value="<%= cat.id %>">
+                                            <button type="submit" class="btn-icon" title="保存修改" style="color:#18bfef;">💾 保存</button>
+                                        </form>
+                                        <a href="/admin/category/delete/<%= cat.id %>" class="btn-icon" style="color:#ff6b6b; margin-left:10px;" onclick="return confirm('确定删除吗？')" title="删除">&times; 删除</a>
+                                    </td>
+                                </tr>
+                            <% }); %>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="card" id="comment-manage" style="margin-top: 20px;">
+                    <h2>💬 评论管理</h2>
+                    
+                    <div class="filter-toolbar">
+                        <form action="/admin#comment-manage" method="GET" style="display: contents;">
+                            <% if(c_filters.uid) { %> 
+                                <input type="hidden" name="c_uid" value="<%= c_filters.uid %>">
+                                <div class="tag" style="background:#18bfef; display:flex; align-items:center; gap:5px;">
+                                    👤 正在筛选用户 ID: <%= c_filters.uid %> 
+                                    <a href="/admin?c_q=<%= c_filters.q %>&c_aid=<%= c_filters.aid %>#comment-manage" style="color:white; text-decoration:none;">&times;</a>
+                                </div>
+                            <% } %>
+                            <% if(c_filters.aid) { %> 
+                                <input type="hidden" name="c_aid" value="<%= c_filters.aid %>">
+                                <div class="tag" style="background:#e67e22; display:flex; align-items:center; gap:5px;">
+                                    📄 正在筛选文章 ID: <%= c_filters.aid %> 
+                                    <a href="/admin?c_q=<%= c_filters.q %>&c_uid=<%= c_filters.uid %>#comment-manage" style="color:white; text-decoration:none;">&times;</a>
+                                </div>
+                            <% } %>
+
+                            <div class="field" style="flex:2;">
+                                <input type="text" name="c_q" placeholder="搜索评论内容..." value="<%= c_filters.q %>">
+                            </div>
+                            <div class="field" style="flex:0; min-width:auto;">
+                                <button type="submit" class="small primary">搜索</button>
+                            </div>
+                            <div class="field" style="flex:0; min-width:auto;">
+                                <a href="/admin#comment-manage" class="button small">重置</a>
+                            </div>
+                            <input type="hidden" name="c_limit" value="<%= c_pagination.limit %>">
+                        </form>
+                    </div>
+
+                    <table class="full-table">
+                        <thead>
+                            <tr>
+                                <th width="15%">用户</th>
+                                <th width="40%">内容</th>
+                                <th width="20%">来源文章</th>
+                                <th width="15%">时间</th>
+                                <th width="10%">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <% if (comments.length === 0) { %>
+                                <tr><td colspan="5" style="text-align:center; padding:20px; color:#999;">没有找到相关评论</td></tr>
+                            <% } %>
+                            <% comments.forEach(function(msg) { %>
+                                <tr class="<%= msg.is_admin ? 'admin-reply-row' : '' %>">
+                                    <td>
+                                        <% if(msg.is_admin) { %>
+                                            <span class="tag" style="background:#ff6b6b;font-size:0.7rem;">我</span>
+                                        <% } %>
+                                        <strong><%= msg.name %></strong>
+                                        <% if(msg.email) { %><br><span style="font-size:0.8rem; color:#999;"><%= msg.email %></span><% } %>
+                                    </td>
+                                    
+                                    <td style="color:#555; max-width:300px;">
+                                        <% if (msg.is_deleted === 1) { %>
+                                            <span style="color: #e74c3c; font-weight: bold;">[已删除]</span> 
+                                            <span style="text-decoration: line-through; color: #aaa;">
+                                                <%= msg.content.substring(0, 20) %>...
+                                            </span>
+                                        <% } else { %>
+                                            <% if(msg.content.length > 30) { %>
+                                                <%= msg.content.substring(0, 30) %>... <span style="color:#ccc; font-size:0.8rem;">(点击详情)</span>
+                                            <% } else { %>
+                                                <%= msg.content %>
+                                            <% } %>
+                                        <% } %>
+                                    </td>
+
+                                    <td>
+                                        <a href="/post/<%= msg.article_id %>#comments" target="_blank" style="color:#18bfef;">
+                                            <%= msg.article_title || '文章' %>
+                                        </a>
+                                        <a href="/admin?c_aid=<%= msg.article_id %>#comment-manage" title="筛选此文章的评论" style="text-decoration:none; color:#aaa; margin-left:5px;">🔍</a>
+                                    </td>
+                                    <td style="font-size:0.85rem;"><%= msg.date.split(' ')[0] %><br><%= msg.date.split(' ')[1] %></td>
+                                    <td>
+                                        <button class="small" 
+                                            style="padding:0 10px; height:28px; line-height:28px; background:#18bfef; color:white; border:none;" 
+                                            data-id="<%= msg.id %>"
+                                            data-articleid="<%= msg.article_id %>"
+                                            data-name="<%= msg.name %>"
+                                            data-content="<%= msg.content %>"
+                                            data-isadmin="<%= msg.is_admin %>"
+                                            onclick="openDetailModal(this)">
+                                            详情 / 回复
+                                        </button>
+                                        
+                                        <a href="/admin/comment/delete/<%= msg.id %>" class="btn-del" style="margin-left:5px;" onclick="return confirm('确定删除？')">删除</a>
+                                    </td>
+                                </tr>
+                            <% }); %>
+                        </tbody>
+                    </table>
+
+                    <div class="pagination-bar">
+                        <div style="font-size:0.85rem; color:#666;">
+                            共 <strong><%= c_pagination.totalCount %></strong> 条评论，
+                            每页 
+                            <select onchange="window.location.href='?c_limit='+this.value+'&c_q=<%= c_filters.q %>&c_uid=<%= c_filters.uid %>&c_aid=<%= c_filters.aid %>#comment-manage'" style="display:inline-block; width:auto; padding:2px; height:auto; border:1px solid #ddd;">
+                                <option value="10" <%= c_pagination.limit == 10 ? 'selected' : '' %>>10</option>
+                                <option value="15" <%= c_pagination.limit == 15 ? 'selected' : '' %>>15</option>
+                                <option value="20" <%= c_pagination.limit == 20 ? 'selected' : '' %>>20</option>
+                            </select> 条
+                        </div>
+
+                        <div class="pagination-links">
+                            <% if (c_pagination.totalPages > 1) { %>
+                                <% 
+                                    // 简单的分页逻辑：只显示前5页和最后1页，防止太长
+                                    let startPage = Math.max(1, c_pagination.page - 2);
+                                    let endPage = Math.min(c_pagination.totalPages, c_pagination.page + 2);
+                                %>
+                                <% if(startPage > 1) { %> <a href="?c_page=1&c_limit=<%= c_pagination.limit %>&c_q=<%= c_filters.q %>&c_uid=<%= c_filters.uid %>&c_aid=<%= c_filters.aid %>#comment-manage">1</a> ... <% } %>
+                                
+                                <% for(let i=startPage; i<=endPage; i++) { %>
+                                    <a href="?c_page=<%= i %>&c_limit=<%= c_pagination.limit %>&c_q=<%= c_filters.q %>&c_uid=<%= c_filters.uid %>&c_aid=<%= c_filters.aid %>#comment-manage" class="<%= c_pagination.page == i ? 'active' : '' %>"><%= i %></a>
+                                <% } %>
+
+                                <% if(endPage < c_pagination.totalPages) { %> ... <a href="?c_page=<%= c_pagination.totalPages %>&c_limit=<%= c_pagination.limit %>&c_q=<%= c_filters.q %>&c_uid=<%= c_filters.uid %>&c_aid=<%= c_filters.aid %>#comment-manage"><%= c_pagination.totalPages %></a> <% } %>
+                            <% } %>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card" id="user-manage" style="margin-top: 20px;">
+                    <h2>👥 注册用户管理</h2>
+                    
+                    <div class="filter-toolbar" style="margin-bottom:15px; background:#fff; border:1px dashed #ddd; padding:10px;">
+                        <form action="/admin#user-manage" method="GET" style="display:flex; width:100%; gap:10px;">
+                            <input type="text" name="uq" placeholder="搜索用户昵称或邮箱..." value="<%= filters.userSearch %>" style="flex:1;">
+                            <button type="submit" class="small primary">搜索</button>
+                            <a href="/admin#user-manage" class="button small">重置</a>
+                        </form>
+                    </div>
+
+                    <table class="full-table">
+                        <thead>
+                            <tr>
+                                <th width="10%">ID</th>
+                                <th width="20%">昵称</th>
+                                <th width="25%">邮箱</th>
+                                <th width="10%">性别</th>
+                                <th width="15%">注册时间</th>
+                                <th width="10%">状态</th>
+                                <th width="10%">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <% if (users.length === 0) { %>
+                                <tr><td colspan="7" style="text-align:center; padding:20px; color:#999;">没有找到用户</td></tr>
+                            <% } %>
+                            <% users.forEach(function(u) { %>
+                                <tr class="<%= u.status === 0 ? 'banned-row' : '' %>">
+                                    <td>#<%= u.id %></td>
+                                    <td>
+                                        <form action="/admin/user/update" method="POST" style="display:flex; gap:8px; align-items:center; margin:0;">
+                                          <input type="hidden" name="id" value="<%= u.id %>">
+                                          <input type="text" name="nickname" value="<%= u.nickname %>" class="mini-input" style="flex:1; min-width:120px;">
+                                          <button type="submit" class="btn-icon" title="保存昵称"
+                                                  style="color:#18bfef; background:none; border:none; cursor:pointer;">💾</button>
+                                        </form>
+                                      </td>
+                                      
+                                    <td><%= u.email %></td>
+                                    <td>
+                                        <% if(u.gender=='male') { %> <i class="fa fa-mars" style="color:#18bfef;"></i> 男
+                                        <% } else if(u.gender=='female') { %> <i class="fa fa-venus" style="color:#ff6b6b;"></i> 女
+                                        <% } else { %> 保密 <% } %>
+                                    </td>
+                                    <td style="font-size:0.85rem;"><%= u.created_at %></td>
+                                    <td>
+                                        <% if(u.status === 1) { %>
+                                            <span class="tag" style="background:#2ecc71;">正常</span>
+                                        <% } else { %>
+                                            <span class="tag" style="background:#e74c3c;">封禁</span>
+                                        <% } %>
+                                    </td>
+                                    <td>
+                                        <% if(u.status === 1) { %>
+                                            <a href="/admin/user/ban/<%= u.id %>" class="btn-del" style="color:#e67e22;" onclick="return confirm('确定封禁该用户吗？封禁后无法登录。')">封号</a>
+                                        <% } else { %>
+                                            <a href="/admin/user/ban/<%= u.id %>" style="color:#2ecc71; text-decoration:none;" onclick="return confirm('确定解封吗？')">解封</a>
+                                        <% } %>
+                                        <a href="/admin?c_uid=<%= u.id %>#comment-manage" class="btn-icon" style="color:#18bfef; text-decoration:none; margin-right:5px; font-size:0.8rem;" title="查看该用户的所有评论">
+                                            💬 评论
+                                        </a>
+                                        <a href="/admin/user/delete/<%= u.id %>" class="btn-del" style="margin-left:8px;" onclick="return confirm('⚠️ 确定彻底删除该用户吗？不可恢复！')">删除</a>
+                                        <a href="javascript:void(0)"
+                                            style="color:#8e44ad; text-decoration:none; margin-left:6px; font-size:0.8rem;"
+                                            title="重置用户密码（不会展示原密码）"
+                                            onclick="adminResetPwd(<%= u.id %>)">🔑 重置密码</a>
+
+                                    </td>
+                                </tr>
+                            <% }); %>
+                        </tbody>
+                    </table>
+                </div>
+
+            </div>
+
+        </div>
+
+        <div class="card" id="article-list" style="margin-top: 20px;">
+            <h2>📄 文章管理列表</h2>
+            
+            <div class="filter-toolbar">
+                <form action="/admin#article-list" method="GET" style="display: contents;">
+                    <div class="field">
+                        <label>按分栏筛选</label>
+                        <select name="cat">
+                            <option value="">全部显示</option>
+                            <% categories.forEach(function(cat) { %>
+                                <option value="<%= cat.value %>" <%= filters.category && filters.category == cat.value ? 'selected' : '' %>><%= cat.name %></option>
+                            <% }); %>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label>按状态筛选</label>
+                        <select name="st">
+                            <option value="" <%= !filters.status ? 'selected' : '' %>>全部</option>
+                            <option value="pending" <%= filters.status === 'pending' ? 'selected' : '' %>>待审核</option>
+                            <option value="published" <%= filters.status === 'published' ? 'selected' : '' %>>已发布</option>
+                        </select>
+                    </div>
+                    
+                    <div class="field" style="flex:2;">
+                        <label>按标题搜索</label>
+                        <input type="text" name="q" placeholder="输入关键词..." value="<%= filters.search %>">
+                    </div>
+                    <div class="field" style="flex:0; min-width:auto;">
+                        <button type="submit" class="small primary">查询</button>
+                    </div>
+                    <div class="field" style="flex:0; min-width:auto;">
+                        <a href="/admin#article-list" class="button small">重置</a>
+                    </div>
+                    
+                    <input type="hidden" name="limit" value="<%= pagination.limit %>">
+                </form>
+            </div>
+
+            <table class="full-table">
+                <thead>
+                    <tr>
+                        <th width="120">分类</th>
+                        <th>标题</th>
+                        <th width="80" style="text-align:center;">权重</th>
+                        <th width="160">作者</th>
+                        <th width="150">日期</th>
+                        <th width="150">操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <% if (articles.length === 0) { %>
+                        <tr><td colspan="6" style="text-align:center; padding:20px; color:#999;">没有找到相关文章</td></tr>
+                    <% } %>
+                    <% articles.forEach(function(article) { %>
+                        <tr>
+                            
+                            <td>
+                                <% 
+                                    let catName = article.category;
+                                    const foundCat = categories.find(c => c.value === article.category);
+                                    if(foundCat) catName = foundCat.name;
+                                %>
+                                <span class="tag"><%= catName %></span>
+                            </td>
+                            <td>
+                                <% if(article.status === 0) { %>
+                                    <span class="tag" style="background:#f39c12; color:white; padding:2px 6px; border-radius:4px; font-size:0.8rem; vertical-align: text-bottom;">待审核</span>
+                                <% } %>
+                                <%= article.title %>
+                            </td>
+                            <td style="text-align:center;"><%= article.priority %></td>
+                            <td>
+                                <% if(article.author_id === 0) { %>
+                                  <span class="tag" style="background:#ff6b6b;">我</span>
+                                  <%= (settings && settings.blogger_nickname && String(settings.blogger_nickname).trim())
+                                    ? settings.blogger_nickname
+                                    : '赵若昕(博主)' %>
+
+                                  <div style="font-size:12px;color:#999;"><%= (article.author_email || '') %></div>
+                                <% } else { %>
+                                  <div style="font-weight:700;"><%= article.author_nickname || ('用户#' + article.author_id) %></div>
+                                  <div style="font-size:12px;color:#999;"><%= article.author_email || '' %></div>
+                                <% } %>
+                              </td>
+                              
+                            <td><%= article.date %></td>
+                            <td>
+                                <% if(article.status === 0) { %>
+                                    <a href="/admin/review/<%= article.id %>" class="button small" style="background:#18bfef; box-shadow:none; color:white !important;">去审核</a>
+                                  <% } %>
+                                <a href="/admin?c_aid=<%= article.id %>#comment-manage" class="btn-edit" style="color:#e67e22;">💬 评论</a>
+                                <a href="/admin/edit/<%= article.id %>" class="btn-edit">编辑</a>
+                                <a href="/admin/delete/<%= article.id %>" class="btn-del" onclick="return confirm('确定删除吗？如果该文章处于待审核状态，也将直接删除。')">删除</a>
+                            </td>
+                        </tr>
+                    <% }); %>
+                </tbody>
+            </table>
+
+            <div class="pagination-bar">
+                <div style="font-size:0.85rem; color:#666;">
+                    共 <strong><%= pagination.totalCount %></strong> 条数据，
+                    每页显示 
+                    <select onchange="window.location.href='?limit='+this.value+'&q=<%= filters.search %>&cat=<%= filters.category %>&st=<%= filters.status %>#article-list'" style="display:inline-block; width:auto; padding:2px; height:auto; border:1px solid #ddd;">
+                        <option value="10" <%= pagination.limit == 10 ? 'selected' : '' %>>10</option>
+                        <option value="15" <%= pagination.limit == 15 ? 'selected' : '' %>>15</option>
+                        <option value="20" <%= pagination.limit == 20 ? 'selected' : '' %>>20</option>
+                    </select> 条
+                </div>
+
+                <div class="pagination-links">
+                    <% if (pagination.totalPages > 1) { %>
+                        <% for(let i=1; i<=pagination.totalPages; i++) { %>
+                            <a href="?page=<%= i %>&limit=<%= pagination.limit %>&q=<%= filters.search %>&cat=<%= filters.category %>&st=<%= filters.status %>#article-list" class="<%= pagination.page == i ? 'active' : '' %>"><%= i %></a>
+                        <% } %>
+                    <% } %>
+                </div>
+            </div>
+
+        </div>
+
+    </div>
+    <div id="detail-modal" class="modal-overlay">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h3 style="margin:0;">💬 评论详情</h3>
+                <button onclick="closeModal()" style="background:none; border:none; font-size:1.5rem; cursor:pointer; color:#999;">&times;</button>
+            </div>
+            
+            <div class="modal-body">
+                <div style="margin-bottom:10px;">
+                    <span style="color:#888;">用户：</span> 
+                    <strong id="modal-user" style="font-size:1.1rem; color:#18bfef;"></strong>
+                </div>
+
+                <div style="margin-bottom:5px; color:#888;">评论内容：</div>
+                <div id="modal-content" class="comment-preview-box"></div>
+
+                <div id="reply-section">
+                    <hr style="margin: 15px 0; border: 0; border-top: 1px dashed #ddd;">
+                    <h4 style="font-size:1rem; margin-bottom:10px;">↪️ 回复该用户</h4>
+                    
+                    <form action="/admin/comment/reply" method="POST">
+                        <input type="hidden" name="article_id" id="modal-article-id">
+                        <input type="hidden" name="parent_id" id="modal-parent-id">
+                        
+                        <div class="form-group">
+                            <textarea name="content" rows="5" placeholder="在此输入回复内容... (支持换行和空格)" required style="resize:vertical; font-family: inherit;"></textarea>
+                        </div>
+                        
+                        <div style="text-align:right; margin-top:10px;">
+                            <button type="button" onclick="closeModal()" class="button small">关闭</button>
+                            <button type="submit" class="primary small">发送回复</button>
+                        </div>
+                    </form>
+                </div>
+                
+                <div id="admin-notice" style="display:none; text-align:right; margin-top:15px;">
+                    <span style="color:#999; margin-right:10px;">(这是博主的回复，无需再次回复)</span>
+                    <button type="button" onclick="closeModal()" class="primary small">关闭</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function openDetailModal(btn) {
+            // 1. 从按钮的 data 属性获取数据
+            var id = btn.getAttribute('data-id');
+            var articleId = btn.getAttribute('data-articleid');
+            var name = btn.getAttribute('data-name');
+            var content = btn.getAttribute('data-content');
+            var isAdmin = btn.getAttribute('data-isadmin') === '1';
+
+            // 2. 填充数据到弹窗
+            document.getElementById('modal-user').innerText = name;
+            document.getElementById('modal-content').innerText = content; // innerText 自动处理 HTML 转义，安全且保留换行
+            document.getElementById('modal-article-id').value = articleId;
+            document.getElementById('modal-parent-id').value = id;
+
+            // 3. 根据是否是管理员评论，决定显示回复框还是仅显示详情
+            if (isAdmin) {
+                document.getElementById('reply-section').style.display = 'none';
+                document.getElementById('admin-notice').style.display = 'block';
+            } else {
+                document.getElementById('reply-section').style.display = 'block';
+                document.getElementById('admin-notice').style.display = 'none';
+            }
+
+            // 4. 显示弹窗
+            document.getElementById('detail-modal').style.display = 'flex';
+        }
+
+        function closeModal() {
+            document.getElementById('detail-modal').style.display = 'none';
+        }
+
+        // 点击遮罩层也可以关闭
+        document.getElementById('detail-modal').addEventListener('click', function(e) {
+            if (e.target === this) closeModal();
+        });
+    </script>
+    <form id="admin-resetpwd-form" action="/admin/user/password" method="POST" style="display:none;">
+        <input type="hidden" name="id" id="arpw-id">
+        <input type="hidden" name="password" id="arpw-password">
+      </form>
+      
+      <script>
+      function adminResetPwd(id){
+        const p = prompt('请输入要设置的新密码（至少6位）');
+        if(!p) return;
+        if(p.length < 6){ alert('密码长度至少6位'); return; }
+        document.getElementById('arpw-id').value = id;
+        document.getElementById('arpw-password').value = p;
+        document.getElementById('admin-resetpwd-form').submit();
+      }
+      </script>
+      
+</body>
+</html>

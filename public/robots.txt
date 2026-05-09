@@ -1,0 +1,14 @@
+User-agent: *
+Allow: /
+
+Disallow: /admin
+Disallow: /login
+Disallow: /logout
+Disallow: /login-user
+Disallow: /logout-user
+Disallow: /register
+Disallow: /forgot-password
+Disallow: /upload-image
+Disallow: /admin/upload-image
+
+Sitemap: https://www.zhaoruoxin.cn/sitemap.xml

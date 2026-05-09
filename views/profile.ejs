@@ -1,0 +1,869 @@
+<!DOCTYPE HTML>
+<html>
+<head>
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
+    <link rel="manifest" href="/site.webmanifest">
+    <title>个人中心</title>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
+    <link rel="stylesheet" href="/assets/css/main.css" />
+    <link rel="stylesheet" href="https://cdn.bootcdn.net/ajax/libs/cropperjs/1.6.2/cropper.min.css">
+    <style>
+        /* 个人中心专用样式 */
+        .profile-container {
+            display: flex;
+            gap: 4rem;
+            margin-top: 2rem;
+        }
+        @media screen and (max-width: 768px) {
+            .profile-container { flex-direction: column; gap: 2rem; }
+        }
+
+        /* 左侧资料卡 */
+        .profile-card {
+            flex: 1;
+            background: #f9f9f9;
+            padding: 2rem;
+            border-radius: 8px;
+            text-align: center;
+            height: fit-content;
+        }
+        .avatar-preview {
+            width: 120px; height: 120px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 4px solid #fff;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+            margin-bottom: 1rem;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        .avatar-preview:hover { transform: scale(1.05); }
+        .profile-card h3 { margin-bottom: 0.5rem; color: #18bfef; }
+        .profile-card p { color: #888; font-size: 0.9rem; margin-bottom: 1.5rem; }
+
+        
+
+        /* 右侧评论列表 */
+        .comments-panel {
+            flex: 2;
+        }
+        .my-comment-item {
+            background: #fff;
+            border: 1px solid #eee;
+            padding: 1.5rem;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+            transition: box-shadow 0.2s;
+        }
+        .my-comment-item:hover { box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+        .comment-meta {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 0.8rem; font-size: 0.85rem; color: #999;
+            border-bottom: 1px dashed #eee; padding-bottom: 0.5rem;
+        }
+        .comment-content { color: #444; line-height: 1.6; white-space: pre-wrap; }
+        .deleted-tag { color: #e74c3c; font-style: italic; font-size: 0.9rem; }
+        .tag-pill{
+            display:inline-block;
+            padding:2px 10px;
+            border-radius:999px;
+            font-size:12px;
+            color:#fff;
+            margin-left:8px;
+            vertical-align:middle;
+            }
+        .tag-pending{ background:#f39c12; }
+        .tag-published{ background:#2ecc71; }
+        .tag-rejected{ background:#e74c3c; }
+
+        .article-actions a{
+            margin-right:10px;
+            font-size:12px;
+        }
+
+        /* 投稿进度中心 */
+        .progress-board{
+            display:flex; gap:12px; flex-wrap:wrap;
+            margin: 10px 0 18px;
+        }
+        .progress-item{
+            flex:1; min-width:140px;
+            background:#fff; border:1px solid #eee; border-radius:10px;
+            padding:14px 16px;
+        }
+        .progress-num{ font-size:22px; font-weight:800; color:#18bfef; line-height:1; }
+        .progress-label{ margin-top:6px; color:#666; font-size:13px; }
+        .progress-tip{
+            background:#fafafa; border:1px dashed #e6e6e6; border-radius:10px;
+            padding:12px 14px; color:#777; font-size:13px;
+            margin-bottom: 14px;
+        }
+
+        .article-progress{
+            margin-top:10px;
+            padding-top:10px;
+            border-top:1px dashed #eee;
+            color:#666;
+            font-size:13px;
+            display:flex; gap:14px; flex-wrap:wrap;
+        }
+        .status-note{ margin-top:8px; font-size:13px; }
+        .note-ok{ color:#2ecc71; }
+        .note-warn{ color:#f39c12; }
+        .note-bad{ color:#e74c3c; }
+
+        /* === 头像裁剪弹窗（Cropper） === */
+        .crop-modal{
+        position: fixed;
+        inset: 0;
+        background: rgba(0,0,0,.55);
+        z-index: 9999;
+        display: none;           /* 默认隐藏，JS 打开时设为 flex */
+        align-items: center;
+        justify-content: center;
+        padding: 14px;
+        }
+        .crop-dialog{
+        width: min(980px, 100%);
+        background: #fff;
+        border-radius: 12px;
+        overflow: hidden;
+        box-shadow: 0 12px 40px rgba(0,0,0,.25);
+        max-height: 92vh;
+        display: flex;
+        flex-direction: column;
+        }
+        .crop-body{
+        display:flex;
+        gap: 14px;
+        padding: 14px;
+        overflow: auto;
+        }
+        .crop-img-wrap{
+        width: 100%;
+        height: 420px;
+        background: #f6f6f6;
+        border-radius: 12px;
+        overflow: hidden;
+        display:flex;
+        align-items:center;
+        justify-content:center;
+        position: relative;
+        }
+        @media screen and (max-width: 768px){
+        .crop-body{ flex-direction: column; }
+        .crop-img-wrap{ height: 320px; }
+        }
+        .crop-loading{
+        position:absolute;
+        inset: 0;
+        display:none;
+        align-items:center;
+        justify-content:center;
+        background: rgba(246,246,246,.8);
+        color:#555;
+        font-size: 13px;
+        font-weight: 700;
+        }
+
+
+    </style>
+</head>
+<body class="is-preload">
+
+    <div id="wrapper">
+        <header id="header">
+            <a href="/" class="logo">返回首页</a>
+        </header>
+
+        <div id="main">
+            <header class="major">
+                <h1>👤 个人中心</h1>
+                <p>管理您的个人资料与互动记录</p>
+            </header>
+
+            <div class="profile-container">
+                
+                <div class="profile-card">
+                    <div style="position: relative; display: inline-block;">
+                        <img src="<%= user.avatar || '/images/default-avatar.png' %>" id="avatar-img" class="avatar-preview" title="点击更换头像" onclick="document.getElementById('avatar-input').click()">
+                        <div style="font-size: 0.8rem; color: #aaa; margin-top: 5px;">点击头像可更换</div>
+                    </div>
+                    <input type="file" id="avatar-input" accept="image/*" style="display: none;" onchange="onAvatarFileSelected(event)">
+
+                    <hr />
+                    <div style="display:flex; justify-content:center; gap:18px; margin: 10px 0 14px;">
+                        <a href="/profile/followers" style="text-decoration:none;">
+                          <div style="font-weight:800; color:#18bfef; font-size:18px; text-align:center;"><%= followerCount || 0 %></div>
+                          <div style="color:#777; font-size:12px; text-align:center;">粉丝</div>
+                        </a>
+                        <a href="/profile/following" style="text-decoration:none;">
+                          <div style="font-weight:800; color:#18bfef; font-size:18px; text-align:center;"><%= followingCount || 0 %></div>
+                          <div style="color:#777; font-size:12px; text-align:center;">关注</div>
+                        </a>
+                      </div>
+                      
+
+                    <form id="profile-form">
+                        <div class="field">
+                            <label style="text-align:left;">昵称</label>
+                            <input type="text" name="nickname" value="<%= user.nickname %>" required placeholder="请输入昵称">
+                        </div>
+                        <div class="field">
+                            <label style="text-align:left;">个性签名</label>
+                            <textarea name="signature" rows="3" placeholder="写一句话介绍自己..."><%= user.signature || '' %></textarea>
+                        </div>
+                        <div class="actions">
+                            <button type="submit" class="primary fit small">保存资料</button>
+                        </div>
+                        <div id="msg-box" style="margin-top: 10px; font-size: 0.9rem;"></div>
+                        <div class="actions" style="margin-top: 12px;">
+                            <a href="/article/submit" class="button primary fit small">
+                              <%= (typeof currentUser !== 'undefined' && currentUser && (currentUser.id === 0 || currentUser.isBlogger)) ? '发布文章' : '去投稿' %>
+                            </a>
+                          </div>
+                          <div style="margin-top:6px; font-size:12px; color:#999;">
+                            提示：普通用户投稿需审核；博主发布将直接上线。
+                          </div>
+                          
+                          </form>  <!-- ✅ 外层 profile-form 在这里结束 -->
+                          
+                          <hr style="margin:24px 0;">
+                          <% if (typeof isBloggerAccount !== 'undefined' && isBloggerAccount) { %>
+                            <section>
+                              <h3>🔐 修改密码</h3>
+                              <p style="color:#888; margin:10px 0;">
+                                管理员账号暂不支持自助修改密码，如需修改请联系站点管理员。
+                              </p>
+                            </section>
+                          <% } else { %>
+
+                            <section>
+                                <h3>🔐 修改密码</h3>
+                            
+                                <% if (typeof pwdErr !== 'undefined' && pwdErr) { %>
+                                <p style="color:#e74c3c; margin:10px 0;"><%= pwdErr %></p>
+                                <% } %>
+                                <% if (typeof pwdMsg !== 'undefined' && pwdMsg) { %>
+                                <p style="color:#2ecc71; margin:10px 0;"><%= pwdMsg %></p>
+                                <% } %>
+                            
+                                <div style="display:flex; gap:10px; align-items:center; margin:10px 0;">
+                                <button type="button" class="button small" id="sendChangePwdCodeBtn">发送验证码到邮箱</button>
+                                <span id="sendChangePwdCodeTip" style="font-size:12px; color:#888;"></span>
+                                </div>
+                            
+                                <form action="/profile/change-password" method="POST" style="max-width:520px;">
+                                <div style="display:flex; gap:10px;">
+                                    <input type="text" name="code" placeholder="邮箱验证码（6位）" maxlength="6" required style="flex:1;">
+                                    <input type="password" name="password" placeholder="新密码（至少6位）" minlength="6" required style="flex:1;">
+                                </div>
+                                <input type="password" name="password2" placeholder="确认新密码" minlength="6" required>
+                                <button type="submit" class="primary">确认修改</button>
+                                </form>
+                            </section>
+                          
+                          <script>
+                            (function(){
+                              const btn = document.getElementById('sendChangePwdCodeBtn');
+                              const tip = document.getElementById('sendChangePwdCodeTip');
+                              if(!btn) return;
+                          
+                              let cd = 0, timer = null;
+                              function render(){
+                                if(cd > 0){
+                                  btn.disabled = true;
+                                  btn.textContent = `已发送(${cd}s)`;
+                                  tip.textContent = '验证码10分钟有效，请查收邮箱（含垃圾箱）';
+                                }else{
+                                  btn.disabled = false;
+                                  btn.textContent = '发送验证码到邮箱';
+                                  tip.textContent = '';
+                                }
+                              }
+                              function start(sec){
+                                cd = sec; render();
+                                clearInterval(timer);
+                                timer = setInterval(()=>{
+                                  cd--;
+                                  if(cd <= 0){ cd = 0; clearInterval(timer); }
+                                  render();
+                                }, 1000);
+                              }
+                          
+                              btn.addEventListener('click', async ()=>{
+                                const resp = await fetch('/api/send-change-password-code', {
+                                  method:'POST',
+                                  headers:{'Content-Type':'application/json'}
+                                });
+                                const data = await resp.json();
+                                if(!data.success){
+                                  alert(data.error || '发送失败');
+                                  return;
+                                }
+                                alert('验证码已发送，请查收邮箱。');
+                                start(60);
+                              });
+                          
+                              render();
+                            })();
+                          </script>
+                          <% } %>
+                    
+                    <div style="margin-top: 2rem; border-top: 1px solid #eee; padding-top: 1rem;">
+                        <a href="/logout-user" class="button small">退出登录</a>
+                    </div>
+                </div>
+
+                <div class="comments-panel">
+                    <%
+                        const myArticles = (typeof userArticles !== 'undefined' && userArticles) ? userArticles : [];
+
+                        let cntPending = 0, cntPublished = 0, cntRejected = 0;
+                        myArticles.forEach(function(x){
+                            if (x.status === 0) cntPending++;
+                            else if (x.status === 1) cntPublished++;
+                            else if (x.status === 2) cntRejected++;
+                        });
+                        %>
+
+                        <h3>📌 投稿进度中心</h3>
+                        <div class="progress-board">
+                        <div class="progress-item">
+                            <div class="progress-num"><%= cntPending %></div>
+                            <div class="progress-label">审核中</div>
+                        </div>
+                        <div class="progress-item">
+                            <div class="progress-num"><%= cntPublished %></div>
+                            <div class="progress-label">已发布</div>
+                        </div>
+                        <div class="progress-item">
+                            <div class="progress-num"><%= cntRejected %></div>
+                            <div class="progress-label">已驳回</div>
+                        </div>
+                        </div>
+                        <div class="progress-tip">
+                        提示：审核通过/驳回都会邮件通知你；若被驳回，可点击“修改后重新提交”再次进入待审核。
+                        </div>
+
+                        <h3>📝 我的文章/投稿记录 (<%= myArticles.length %>)</h3>
+
+
+                        <% if (myArticles.length === 0) { %>
+                        <div style="text-align:center; padding: 3rem; background: #fafafa; color: #999; border-radius: 8px;">
+                            还没有投稿文章，点击左侧“发布文章/去投稿”按钮去试试吧～
+                        </div>
+                        <% } else { %>
+                        <% myArticles.forEach(function(a){ %>
+                            <%
+                                const submitTime = (a.created_at && String(a.created_at).trim())
+                                    ? a.created_at
+                                    : (a.date ? (a.date + ' 00:00:00') : '—');
+                            %>
+                            <div class="my-comment-item">
+                            <div class="comment-meta">
+                                <span>
+                                <strong style="color:#18bfef;"><%= a.title %></strong>
+
+                                <% if (a.status === 0) { %>
+                                    <span class="tag-pill tag-pending">审核中</span>
+                                <% } else if (a.status === 1) { %>
+                                    <span class="tag-pill tag-published">已发布</span>
+                                <% } else if (a.status === 2) { %>
+                                    <span class="tag-pill tag-rejected">已驳回</span>
+                                <% } %>
+                                </span>
+                                <span><%= (a.created_at && a.created_at.trim()) ? a.created_at : (submitTime || '') %></span>
+                            </div>
+
+                            <div style="color:#666; font-size:13px; margin-bottom:8px;">
+                                分类：<%= a.category_name || a.category || '未分类' %>
+                            </div>
+
+                            <div class="article-progress">
+                                <div>提交时间：<strong><%= submitTime %></strong></div>
+                                <div>审核时间：<strong><%= a.reviewed_at ? a.reviewed_at : '—' %></strong></div>
+                              </div>
+                              
+                              <% if (a.status === 0) { %>
+                                <div class="status-note note-warn">进度：已提交，等待管理员审核。</div>
+                              <% } else if (a.status === 1) { %>
+                                <div class="status-note note-ok">进度：审核通过并已发布（可点击“打开文章”查看）。</div>
+                              <% } else if (a.status === 2) { %>
+                                <div class="status-note note-bad">进度：审核未通过（请根据原因修改后重新提交）。</div>
+                              <% } %>
+                              
+
+                            <% if (a.status === 2 && a.reject_reason) { %>
+                                <div style="color:#e74c3c; margin-bottom:10px;">
+                                驳回原因：<%= a.reject_reason %>
+                                </div>
+                            <% } %>
+
+                            <div class="article-actions" style="text-align:right;">
+                                <a href="/post/<%= a.id %>" target="_blank" class="button small" style="box-shadow:none;">
+                                  <%= (a.status === 1) ? '打开文章' : '预览' %>
+                                </a>
+                              
+                                <% if (a.status === 2) { %>
+                                  <a href="/article/edit/<%= a.id %>" class="button small" style="box-shadow:none; background:#18bfef; color:#fff !important;">
+                                    修改后重新提交
+                                  </a>
+                                <% } %>
+                              </div>
+                              
+                            </div>
+                        <% }); %>
+                        <% } %>
+
+                        <hr style="margin:2rem 0;" />
+
+                    <h3>💬 我的评论记录 (<%= comments.length %>)</h3>
+                    
+                    <% if (comments.length === 0) { %>
+                        <div style="text-align:center; padding: 3rem; background: #fafafa; color: #999; border-radius: 8px;">
+                            还没有发表过评论，快去文章里互动吧！
+                        </div>
+                    <% } else { %>
+                        <% comments.forEach(function(c) { %>
+                            <div class="my-comment-item">
+                                <div class="comment-meta">
+                                    <span>
+                                        发布于文章：
+                                        <a href="/post/<%= c.article_id %>#comments" target="_blank" style="color:#18bfef; font-weight:bold;">
+                                            <%= c.article_title || '未知文章' %>
+                                        </a>
+                                    </span>
+                                    <span><%= c.date %></span>
+                                </div>
+
+                                <div>
+                                    <% if (c.is_deleted === 1) { %>
+                                        <span class="deleted-tag">🗑️ 该评论已删除</span>
+                                        <span style="text-decoration: line-through; color: #ccc; font-size: 0.9rem;">
+                                            <%= c.content %>
+                                        </span>
+                                    <% } else { %>
+                                        <div class="comment-content"><%= c.content %></div>
+                                    <% } %>
+                                </div>
+
+                                <% if (c.is_deleted !== 1) { %>
+                                    <div style="text-align: right; margin-top: 10px;">
+                                        <a href="/comment/delete/<%= c.id %>" onclick="return confirm('确定要删除这条评论吗？此操作无法撤销。')" class="button small icon solid fa-trash" style="box-shadow:none; border:none; color:#ff6b6b; font-size:0.8rem;">删除</a>
+                                    </div>
+                                <% } %>
+                            </div>
+                        <% }); %>
+                    <% } %>
+                </div>
+            </div>
+
+            <div style="text-align:center; margin-top: 3rem;">
+                <a href="/" class="button">返回首页</a>
+            </div>
+
+        </div>
+        
+        <div id="copyright">
+            <ul><li>&copy; <%= settings.site_title %></li></ul>
+        </div>
+    </div>
+
+    
+    <!-- 头像裁剪弹窗 -->
+    <div id="crop-modal" class="crop-modal" style="display:none;">
+        <div class="crop-dialog">
+            <div class="crop-header">
+                <div class="crop-title">裁剪头像</div>
+                <button type="button" id="crop-close" class="crop-x" aria-label="关闭">×</button>
+            </div>
+
+            <div class="crop-body">
+                <div class="crop-left">
+                    <div class="crop-img-wrap">
+                        <div id="crop-loading" class="crop-loading">图片加载中…</div>
+                        <img id="crop-image" alt="待裁剪图片" />
+                      </div>
+
+                    <div class="crop-tools">
+                        <div class="crop-zoom-row">
+                            <button type="button" class="button small" id="zoom-out" style="box-shadow:none;">－</button>
+                            <input id="zoom-range" type="range" min="50" max="200" value="100" />
+                            <button type="button" class="button small" id="zoom-in" style="box-shadow:none;">＋</button>
+                        </div>
+                        <div style="color:#888;font-size:12px;margin-top:6px;">
+                            提示：拖动图片调整位置；滚轮/双指可缩放；头像将裁剪为 1:1。
+                        </div>
+                    </div>
+                </div>
+
+                <div class="crop-right">
+                    <div style="font-size:13px;color:#666;margin-bottom:8px;">预览</div>
+                    <div class="crop-preview-circle">
+                        <div id="crop-preview"></div>
+                    </div>
+                    <div style="font-size:12px;color:#999;margin-top:8px;">最终效果（圆形显示）</div>
+                </div>
+            </div>
+
+            <div class="crop-footer">
+                <button type="button" class="button" id="crop-cancel" style="box-shadow:none;">取消</button>
+                <button type="button" class="button primary" id="crop-confirm" style="box-shadow:none;">确定并上传</button>
+            </div>
+        </div>
+    </div>
+
+
+    <script src="/assets/js/jquery.min.js"></script>
+    <script src="/assets/js/jquery.scrollex.min.js"></script>
+    <script src="/assets/js/jquery.scrolly.min.js"></script>
+    <script src="/assets/js/browser.min.js"></script>
+    <script src="/assets/js/breakpoints.min.js"></script>
+    <script src="/assets/js/util.js"></script>
+    <script src="/assets/js/main.js"></script>
+    <script src="https://cdn.bootcdn.net/ajax/libs/cropperjs/1.6.2/cropper.min.js"></script>
+
+    <script>
+        // 1. 头像上传 + 裁剪逻辑（1:1，移动端支持）
+        let __cropper = null;
+        let __cropObjectURL = null;
+
+        // 弹窗“加载中”提示
+        function setCropLoading(on, text) {
+        const el = document.getElementById('crop-loading');
+        if (!el) return;
+        if (text) el.textContent = text;
+        el.style.display = on ? 'flex' : 'none';
+        }
+
+        // 对超高分辨率图片做预缩放（仅用于裁剪预览），避免 Cropper 初始化卡顿/卡死
+        async function makePreviewBlob(file, maxSide = 2048, quality = 0.92) {
+        if (!('createImageBitmap' in window)) return file;
+
+        let bitmap = null;
+        try {
+            bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
+        } catch (e) {
+            return file;
+        }
+        if (!bitmap) return file;
+
+        const w = bitmap.width, h = bitmap.height;
+        const maxWH = Math.max(w, h);
+        const scale = Math.min(1, maxSide / maxWH);
+
+        // 分辨率不大且文件不大时，直接用原图，省一次编码
+        if (scale === 1 && file.size <= 3 * 1024 * 1024) {
+            if (bitmap.close) bitmap.close();
+            return file;
+        }
+
+        const cw = Math.max(1, Math.round(w * scale));
+        const ch = Math.max(1, Math.round(h * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = cw;
+        canvas.height = ch;
+
+        const ctx = canvas.getContext('2d', { alpha: false });
+        ctx.drawImage(bitmap, 0, 0, cw, ch);
+
+        if (bitmap.close) bitmap.close();
+
+        const blob = await new Promise((resolve) => {
+            canvas.toBlob((b) => resolve(b), 'image/jpeg', quality);
+        });
+
+        return blob || file;
+        }
+
+        // 选择文件后：先裁剪再上传（✅ 替换原 onAvatarFileSelected）
+        async function onAvatarFileSelected(e) {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+
+        if (!/^image\//i.test(file.type)) {
+            alert('请选择图片文件');
+            destroyCropper();
+            return;
+        }
+        if (file.size > 15 * 1024 * 1024) {
+            alert('图片过大，请选择小于 15MB 的图片');
+            destroyCropper();
+            return;
+        }
+
+        openCropModal();
+        setCropLoading(true, '图片加载中…');
+
+        try {
+            if (typeof Cropper === 'undefined') {
+            throw new Error('裁剪组件加载失败（Cropper.js 未加载）。请刷新页面或检查网络/CDN。');
+            }
+
+            const previewBlob = await makePreviewBlob(file, 2048, 0.92);
+
+            const imgEl = document.getElementById('crop-image');
+            if (!imgEl) throw new Error('页面缺少裁剪图片容器');
+
+            if (__cropObjectURL) {
+            URL.revokeObjectURL(__cropObjectURL);
+            __cropObjectURL = null;
+            }
+            __cropObjectURL = URL.createObjectURL(previewBlob);
+
+            imgEl.onload = function () {
+            try {
+                if (__cropper) __cropper.destroy();
+
+                __cropper = new Cropper(imgEl, {
+                aspectRatio: 1,
+                viewMode: 1,
+                dragMode: 'move',
+                autoCropArea: 1,
+                responsive: true,
+                background: false,
+                guides: false,
+                center: true,
+                highlight: false,
+                toggleDragModeOnDblclick: false,
+                preview: '#crop-preview'
+                });
+
+                const zoomRange = document.getElementById('zoom-range');
+                if (zoomRange) zoomRange.value = 100;
+
+                setCropLoading(false);
+            } catch (err) {
+                setCropLoading(false);
+                alert('初始化裁剪失败：' + (err && err.message ? err.message : err));
+                closeCropModal();
+                destroyCropper();
+            }
+            };
+
+            imgEl.onerror = function () {
+            setCropLoading(false);
+            alert('图片加载失败，请换一张试试');
+            closeCropModal();
+            destroyCropper();
+            };
+
+            imgEl.src = __cropObjectURL;
+
+        } catch (err) {
+            setCropLoading(false);
+            alert(err && err.message ? err.message : '图片处理失败');
+            closeCropModal();
+            destroyCropper();
+        }
+        }
+
+
+        function openCropModal() {
+            const m = document.getElementById('crop-modal');
+            if (m) m.style.display = 'flex';
+            document.body.style.overflow = 'hidden';
+            }
+                    function closeCropModal() {
+            document.getElementById('crop-modal').style.display = 'none';
+            document.body.style.overflow = '';
+        }
+        function destroyCropper() {
+            if (__cropper) {
+                __cropper.destroy();
+                __cropper = null;
+            }
+            const img = document.getElementById('crop-image');
+            img.src = '';
+            if (__cropObjectURL) {
+                URL.revokeObjectURL(__cropObjectURL);
+                __cropObjectURL = null;
+            }
+            // 清空 input，确保同一张图再次选择也会触发 change
+            const input = document.getElementById('avatar-input');
+            if (input) input.value = '';
+        }
+
+        // 选择文件后：先裁剪再上传
+        function onAvatarFileSelected(e) {
+            const file = e.target.files && e.target.files[0];
+            if (!file) return;
+
+            if (!/^image\//i.test(file.type)) {
+                alert('请选择图片文件');
+                destroyCropper();
+                return;
+            }
+            // 可按需调整上限（太大图手机会卡）
+            if (file.size > 15 * 1024 * 1024) {
+                alert('图片过大，请选择小于 15MB 的图片');
+                destroyCropper();
+                return;
+            }
+
+            const imgEl = document.getElementById('crop-image');
+            __cropObjectURL = URL.createObjectURL(file);
+            imgEl.src = __cropObjectURL;
+
+            openCropModal();
+
+            // 等图片加载后初始化 Cropper
+            imgEl.onload = function () {
+                if (__cropper) __cropper.destroy();
+
+                __cropper = new Cropper(imgEl, {
+                    aspectRatio: 1,
+                    viewMode: 1,
+                    dragMode: 'move',
+                    autoCropArea: 1,
+                    responsive: true,
+                    background: false,
+                    guides: false,
+                    center: true,
+                    highlight: false,
+                    toggleDragModeOnDblclick: false,
+                    preview: '#crop-preview'
+                });
+
+                // 重置缩放条
+                const zoomRange = document.getElementById('zoom-range');
+                if (zoomRange) zoomRange.value = 100;
+            };
+        }
+
+        // 缩放控制
+        function bindCropControls() {
+            const zoomRange = document.getElementById('zoom-range');
+            const zoomIn = document.getElementById('zoom-in');
+            const zoomOut = document.getElementById('zoom-out');
+
+            if (zoomRange) {
+                zoomRange.addEventListener('input', () => {
+                    if (!__cropper) return;
+                    const ratio = parseInt(zoomRange.value, 10) / 100; // 0.5 ~ 2.0
+                    __cropper.zoomTo(ratio);
+                });
+            }
+            if (zoomIn) zoomIn.addEventListener('click', () => {
+                if (!__cropper) return;
+                __cropper.zoom(0.1);
+            });
+            if (zoomOut) zoomOut.addEventListener('click', () => {
+                if (!__cropper) return;
+                __cropper.zoom(-0.1);
+            });
+
+            // 关闭/取消
+            const closeBtn = document.getElementById('crop-close');
+            const cancelBtn = document.getElementById('crop-cancel');
+            if (closeBtn) closeBtn.addEventListener('click', () => { closeCropModal(); destroyCropper(); });
+            if (cancelBtn) cancelBtn.addEventListener('click', () => { closeCropModal(); destroyCropper(); });
+
+            // 点击遮罩关闭（点对话框内部不关闭）
+            const modal = document.getElementById('crop-modal');
+            const dialog = modal ? modal.querySelector('.crop-dialog') : null;
+            if (modal && dialog) {
+                modal.addEventListener('click', (ev) => {
+                    if (ev.target === modal) {
+                        closeCropModal();
+                        destroyCropper();
+                    }
+                });
+            }
+
+            // 确认上传
+            const okBtn = document.getElementById('crop-confirm');
+            if (okBtn) {
+                okBtn.addEventListener('click', () => {
+                    if (!__cropper) return;
+
+                    okBtn.disabled = true;
+                    okBtn.textContent = '上传中...';
+
+                    // 输出固定正方形（512x512），后端仍会再压缩一遍
+                    const canvas = __cropper.getCroppedCanvas({
+                        width: 512,
+                        height: 512,
+                        imageSmoothingEnabled: true,
+                        imageSmoothingQuality: 'high'
+                    });
+
+                    canvas.toBlob((blob) => {
+                        if (!blob) {
+                            okBtn.disabled = false;
+                            okBtn.textContent = '确定并上传';
+                            alert('裁剪失败，请重试');
+                            return;
+                        }
+
+                        const formData = new FormData();
+                        formData.append('avatar', blob, 'avatar.jpg');
+
+                        // 显示加载状态
+                        $('#avatar-img').css('opacity', '0.5');
+
+                        $.ajax({
+                            url: '/profile/avatar',
+                            type: 'POST',
+                            data: formData,
+                            processData: false,
+                            contentType: false,
+                            success: function(res) {
+                                $('#avatar-img').css('opacity', '1');
+                                okBtn.disabled = false;
+                                okBtn.textContent = '确定并上传';
+
+                                if (res.success) {
+                                    // 更新头像显示（加时间戳防缓存）
+                                    const newUrl = res.avatar + (res.avatar.indexOf('?')>-1 ? '&' : '?') + 't=' + Date.now();
+                                    $('#avatar-img').attr('src', newUrl);
+                                    closeCropModal();
+                                    destroyCropper();
+                                    alert('头像更新成功！');
+                                } else {
+                                    alert('上传失败: ' + res.error);
+                                }
+                            },
+                            error: function() {
+                                $('#avatar-img').css('opacity', '1');
+                                okBtn.disabled = false;
+                                okBtn.textContent = '确定并上传';
+                                alert('网络错误，请重试');
+                            }
+                        });
+                    }, 'image/jpeg', 0.92);
+                });
+            }
+        }
+
+        // 页面加载后绑定一次按钮
+        bindCropControls();
+
+        // 2. 资料保存逻辑 资料保存逻辑
+        $('#profile-form').submit(function(e) {
+            e.preventDefault();
+            var $btn = $(this).find('button');
+            $btn.prop('disabled', true).text('保存中...');
+
+            $.post('/profile/update', $(this).serialize(), function(res) {
+                $btn.prop('disabled', false).text('保存资料');
+                var $msg = $('#msg-box');
+                
+                if (res.success) {
+                    $msg.css('color', '#2ecc71').text('✅ 资料已更新');
+                    setTimeout(() => $msg.text(''), 3000);
+                } else {
+                    $msg.css('color', '#e74c3c').text('❌ ' + res.error);
+                }
+            }).fail(function() {
+                $btn.prop('disabled', false).text('保存资料');
+                alert('网络错误');
+            });
+        });
+    </script>
+</body>
+</html>

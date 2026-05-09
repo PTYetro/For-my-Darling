@@ -1,0 +1,102 @@
+<!DOCTYPE HTML>
+<html>
+<head>
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
+    <link rel="manifest" href="/site.webmanifest">
+    <title>修改投稿</title>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
+    <link rel="stylesheet" href="/assets/css/main.css" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tinymce/6.8.2/tinymce.min.js"></script>
+    <script>
+        const initialContent = <%- JSON.stringify(article.content || '') %>;
+
+        tinymce.init({
+            selector: '#content-editor',
+            language: 'zh_CN',
+            language_url: '/zh_CN.js',
+            height: 500,
+            plugins: 'image link lists table code wordcount emoticons preview',
+            toolbar: 'undo redo | blocks fontfamily fontsize | bold italic underline | alignleft aligncenter alignright | bullist numlist | link image emoticons',
+            images_upload_url: '/upload-image', // ✅ 普通用户可用
+            branding: false,
+            setup: function(editor) {
+                editor.on('init', function() {
+                    editor.setContent(initialContent);
+                });
+            }
+        });
+    </script>
+</head>
+<body class="is-preload">
+
+    <div id="wrapper">
+        <header id="header"><a href="/profile" class="logo">返回个人中心</a></header>
+
+        <div id="main">
+            <header class="major">
+                <h1>✍️ 修改后重新提交</h1>
+                <p style="color:#e74c3c;">该文章已被驳回，你可以修改后再次提交审核。</p>
+            </header>
+
+            <% if(article.reject_reason){ %>
+                <div class="box" style="border:1px solid #e74c3c; margin-bottom:1.5rem;">
+                    <strong style="color:#e74c3c;">驳回原因：</strong>
+                    <div style="margin-top:8px;"><%= article.reject_reason %></div>
+                </div>
+            <% } %>
+
+            <form action="/article/edit/<%= article.id %>" method="post" enctype="multipart/form-data">
+                <div class="fields">
+                    <div class="field">
+                        <label>文章标题</label>
+                        <input type="text" name="title" required value="<%= article.title %>" />
+                    </div>
+
+                    <div class="field">
+                        <label>选择分类</label>
+                        <select name="category" required>
+                            <% categories.forEach(function(cat) { %>
+                                <option value="<%= cat.value %>" <%= (article.category === cat.value) ? 'selected' : '' %>><%= cat.name %></option>
+                            <% }); %>
+                        </select>
+                    </div>
+
+                    <div class="field">
+                        <label>封面图片（不更换可留空）</label>
+                        <% if (article.image) { %>
+                            <div style="margin-bottom:10px;color:#666;">当前封面：</div>
+                            <img src="/<%= article.image %>" style="max-width:320px;border-radius:8px;border:1px solid #eee;margin-bottom:10px;">
+                        <% } %>
+                        <input type="file" name="cover_image" accept="image/*" />
+                    </div>
+
+                    <div class="field">
+                        <label>正文内容</label>
+                        <textarea id="content-editor" name="content"></textarea>
+                    </div>
+                </div>
+
+                <ul class="actions special">
+                    <li><input type="submit" value="重新提交审核" class="primary" /></li>
+                    <li><a href="/profile" class="button">取消</a></li>
+                </ul>
+            </form>
+        </div>
+
+        <div id="copyright">
+            <ul><li>&copy; <%= settings.site_title %></li></ul>
+        </div>
+    </div>
+
+    <script src="/assets/js/jquery.min.js"></script>
+    <script src="/assets/js/jquery.scrollex.min.js"></script>
+    <script src="/assets/js/jquery.scrolly.min.js"></script>
+    <script src="/assets/js/browser.min.js"></script>
+    <script src="/assets/js/breakpoints.min.js"></script>
+    <script src="/assets/js/util.js"></script>
+    <script src="/assets/js/main.js"></script>
+</body>
+</html>

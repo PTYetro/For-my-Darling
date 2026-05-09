@@ -1,0 +1,737 @@
+<!DOCTYPE HTML>
+<html>
+<head>
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
+    <link rel="manifest" href="/site.webmanifest">
+    <title><%= article.title %> - <%= settings.site_title %></title>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
+    <link rel="stylesheet" href="/assets/css/main.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <noscript><link rel="stylesheet" href="/assets/css/noscript.css" /></noscript>
+    <style>
+        /* 1. 详情页大图锁定 */
+        .image.main img {
+            max-height: 800px; /* 限制高度，防止竖图占满好几屏 */
+            width: auto;
+            max-width: 100%;
+            display: block;
+            margin: 0 auto;
+            object-fit: contain; /* 完整显示图片，不裁切。如果你想填满，改成 cover */
+        }
+
+        /* 2. 强制启用富文本的颜色设置 */
+        .content span[style] { color: inherit !important; }
+        
+        /* 3. 修复富文本段落间距 */
+        .content p { margin-bottom: 1.5rem; }
+        .content img { max-width: 100%; height: auto; }
+
+        /* 视频容器自适应 (完美适配 B站/优酷 iframe) */
+        .video-container {
+            position: relative;
+            padding-bottom: 56.25%; /* 16:9 比例 */
+            padding-top: 30px;
+            height: 0;
+            overflow: hidden;
+            margin-bottom: 1.5rem;
+        }
+        
+        .video-container iframe,  
+        .video-container object,  
+        .video-container embed {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            border: 0;
+        }
+        
+        /* 简单的 Video 标签自适应 (如果你真的用了 MP4 直链) */
+        .content video {
+            max-width: 100%;
+            height: auto;
+        }
+
+        /* [新增] 暴力压缩文章页空间 */
+
+            /* 1. 核心：减少白色区域留白 */
+            #main {
+                padding: 1.5rem 2.5rem !important; /* 减少一半以上 */
+            }
+            @media screen and (max-width: 736px) {
+                #main { padding: 1rem !important; }
+            }
+
+            /* 2. 极度压缩标题区域 (红框重灾区) */
+            header.major {
+                margin-top: 0 !important;
+                margin-bottom: 1rem !important;
+                padding-bottom: 0 !important;
+            }
+            /* 压缩日期 */
+            header.major .date {
+                margin-top: 0 !important;
+                margin-bottom: 0.5rem !important;
+                padding-bottom: 0 !important;
+                display: block; /* 防止日期占据太大高度 */
+            }
+            /* 压缩大标题 */
+            header.major h1 {
+                margin-top: 0 !important;
+                margin-bottom: 0.5rem !important;
+                font-size: 2rem !important; /* 稍微改小标题字号，看起来更精致 */
+                line-height: 1.2 !important;
+            }
+            
+            /* 3. 压缩正文和图片 */
+            .image.main { margin: 0 0 1.5rem 0 !important; }
+            .content p { margin-bottom: 1rem !important; }
+
+        /* --- 🔗 分享弹窗 --- */
+            .share-modal {
+                display: none;
+                position: fixed;
+                z-index: 9999;
+                left: 0; top: 0;
+                width: 100%; height: 100%;
+                background: rgba(0,0,0,0.55);
+                }
+                .share-modal .panel {
+                width: min(760px, 92vw);
+                max-height: 86vh;
+                overflow: auto;
+                background: #fff;
+                border-radius: 14px;
+                margin: 6vh auto;
+                padding: 22px 22px 18px;
+                box-shadow: 0 12px 40px rgba(0,0,0,0.25);
+                }
+                .share-modal .panel h3 { margin: 0 0 12px; }
+                .share-modal .tabs { display:flex; gap:10px; margin-bottom: 14px; }
+                .share-modal .tabbtn {
+                border: 1px solid #ddd;
+                border-radius: 999px;
+                padding: 8px 14px;
+                background: #f7f7f7;
+                cursor: pointer;
+                font-size: 0.95rem;
+                }
+                .share-modal .tabbtn.active {
+                background: #18bfef;
+                border-color: #18bfef;
+                color: #fff;
+                }
+                .share-modal .tab { display:none; }
+                .share-modal .tab.active { display:block; }
+                .share-modal .row { display:flex; gap: 12px; align-items:center; flex-wrap: wrap; }
+                .share-modal input[type="text"] { flex: 1; min-width: 260px; }
+                .share-modal .preview { display:flex; gap:16px; flex-wrap: wrap; }
+                .share-modal .preview img { border:1px solid #eee; border-radius:10px; }
+                .share-modal .qr { width: 200px; height: 200px; }
+                .share-modal .poster { width: 260px; height: auto; }
+                .share-modal .close-x {
+                float:right; cursor:pointer; color:#999;
+                font-size: 1.2rem; padding: 6px 10px;
+                }
+                .share-modal .hint { color:#666; font-size:0.9rem; margin-top: 10px; }
+                /* 分享弹窗：单页布局 */
+            .share-grid{ display:flex; gap:18px; flex-wrap:wrap; }
+            .share-left{
+                flex: 1 1 320px;
+                padding-left: 14px;   /* ✅ 左侧整体向右挪 */
+                box-sizing: border-box;
+            }
+            .share-right{ flex: 0 0 320px; }
+            .poster{ width: 320px; height:auto; border:1px solid #eee; border-radius:10px; }
+
+    </style>
+</head>
+<body class="is-preload">
+
+    <div id="wrapper">
+
+        <header id="header">
+            <a href="/" class="logo">ZHAORUOXIN'S WEBSITE</a>
+        </header>
+
+        <nav id="nav">
+			<ul class="links">
+				<li>
+					<a href="/" onclick="if(document.referrer.indexOf(window.location.host) !== -1) { history.back(); return false; }">
+						&lt; 返回
+					</a>
+				</li>
+			</ul>
+			<ul class="icons">
+				<li>
+					<a href="https://v.douyin.com/ECx_5y2OGF4/" target="_blank" class="icon brands fa-tiktok">
+						<span class="label">Douyin</span>
+					</a>
+				</li>
+			</ul>
+		</nav>
+
+        <div id="main">
+            <div style="display: flex; justify-content: flex-end; align-items: center; padding-bottom: 0; margin-bottom: 0;">
+                <% if (locals.currentUser) { %>
+                    <a href="/profile" style="text-decoration: none; display: inline-flex; align-items: center; margin-right: 15px;">
+                        <img src="<%= currentUser.avatar || '/images/default-avatar.png' %>" style="width: 24px; height: 24px; border-radius: 50%; margin-right: 8px; object-fit: cover;">
+                        <span style="color:#18bfef; font-weight: bold; border-bottom: 1px dashed #18bfef;">
+                            <%= currentUser.nickname %>
+                        </span>
+                    </a>
+                    <a href="/logout-user" class="button small">退出</a>
+                <% } else { %>
+                    <a href="/login-user" class="button small primary">登录 / 注册</a>
+                <% } %>
+            </div>
+
+            <section class="post">
+                <header class="major">
+                    <span class="date"><%= article.date %></span>
+                    <h1>
+                        <% if (article.author_id === 0) { %>
+                          <span class="tag" style="background:#ff6b6b;color:#fff;padding:2px 6px;border-radius:4px;font-size:0.8rem;margin-right:8px;">博主</span>
+                        <% } %>
+                        <%= article.title %>
+                      </h1>
+                      
+                    <div style="text-align:center; margin-top: 1rem;">
+                        <a href="javascript:void(0)" class="button small shareBtn">
+                            <i class="fa-solid fa-share-nodes" style="margin-right:6px;"></i> 分享
+                          </a>
+                      </div>
+                      
+                </header>
+                
+                <% if(article.image && article.image !== 'images/pic01.jpg') { %>
+                <div class="image main"><img src="/<%= article.image %>" alt="" /></div>
+                <% } %>
+
+                <div class="content">
+                    <%- article.content %>
+                </div>
+                <div style="text-align:center; margin-top: 1rem;">
+                    <a href="javascript:void(0)" class="button small shareBtn">
+                        <i class="fa-solid fa-share-nodes" style="margin-right:6px;"></i> 分享
+                      </a>
+                  </div>
+
+                <div id="comments" style="margin-top: 4rem; padding-top: 2rem; border-top: 2px solid #eee;">
+                    <h3>💬 留言板 (<%= comments.length %>)</h3>
+                    
+                    <% 
+                        // [核心函数] 递归查找所有子孙留言
+                        // 逻辑：不仅找儿子，还要找儿子的儿子...最后把它们按时间排序平铺在一起
+                        function getDescendants(parentId, allComments) {
+                            let children = allComments.filter(c => c.parent_id == parentId);
+                            let descendants = [...children];
+                            children.forEach(child => {
+                                descendants = descendants.concat(getDescendants(child.id, allComments));
+                            });
+                            return descendants;
+                        }
+
+                        // [辅助函数] 查找某条留言的父级名字
+                        function getParentName(parentId, allComments) {
+                            const p = allComments.find(c => c.id == parentId);
+                            return p ? p.name : '';
+                        }
+
+                        // 筛选出主留言 (祖宗节点)
+                        let rootComments = comments.filter(c => !c.parent_id || c.parent_id == 0); 
+                    %>
+
+                    <% if(rootComments.length > 0) { %>
+                        <ul style="list-style: none; padding: 0;">
+                            <% rootComments.forEach(function(rootMsg) { %>
+                                <li style="background: #f9f9f9; padding: 1.5rem; border-radius: 8px; margin-bottom: 1.5rem; display: flex; gap: 15px;">
+                                    
+                                    <div style="flex-shrink: 0;">
+                                        <img src="<%= rootMsg.avatar || '/images/default-avatar.png' %>" 
+                                             style="width: 45px; height: 45px; border-radius: 50%; object-fit: cover; border: 2px solid #fff; box-shadow: 0 2px 5px rgba(0,0,0,0.1);"
+                                             onerror="this.src='/images/default-avatar.png'">
+                                    </div>
+
+                                    <div style="flex-grow: 1;">
+                                        <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem; align-items: center;">
+                                            <div>
+                                                <% if(rootMsg.is_admin) { %>
+                                                    <span class="tag" style="background:#ff6b6b; color:white; padding:2px 6px; border-radius:4px; font-size:0.7rem; margin-right:5px;">博主</span>
+                                                <% } %>
+                                                <% if (rootMsg.is_admin || rootMsg.user_id > 0) { %>
+                                                    <a href="/user/<%= rootMsg.is_admin ? 0 : rootMsg.user_id %>" style="text-decoration:none;">
+                                                      <strong style="font-size: 1.1rem; color: #18bfef;"><%= rootMsg.name %></strong>
+                                                    </a>
+                                                  <% } else { %>
+                                                    <strong style="font-size: 1.1rem; color: #18bfef;"><%= rootMsg.name %></strong>
+                                                  <% } %>
+                                                  
+                                            </div>
+                                            <div style="font-size: 0.8rem; color: #999;">
+                                                <%= rootMsg.date %> 
+                                                
+                                                <% if (locals.currentUser) { %>
+                                                    <a href="javascript:void(0)" onclick="replyTo('<%= rootMsg.id %>', '<%= rootMsg.name %>')" style="margin-left:10px; color:#555; text-decoration:none;">回复</a>
+                                                    
+                                                    <% 
+                                                    const canDeleteRoot = currentUser && (
+                                                        (locals.isAdmin && currentUser.id === 0) ||  // 博主/管理员
+                                                        (currentUser.id === rootMsg.user_id)         // 评论作者本人
+                                                    );
+                                                    %>
+
+                                                    <% if (canDeleteRoot && rootMsg.is_deleted !== 1) { %>
+                                                    <a href="/comment/delete/<%= rootMsg.id %>" 
+                                                        onclick="return confirm('确定要删除这条评论吗？')"
+                                                        style="margin-left:8px; color:#ff6b6b; text-decoration:none;">删除</a>
+                                                    <% } %>
+
+                                                <% } %>
+                                            </div>
+                                        </div>
+
+                                        <% if (rootMsg.is_deleted === 1) { %>
+                                            <div style="color: #ccc; font-style: italic; background: #eee; padding: 10px; border-radius: 4px;">
+                                                🗑️ 该评论已删除
+                                            </div>
+                                        <% } else { %>
+                                            <div style="color: #444; line-height: 1.6; white-space: pre-wrap; word-break: break-word;"><%= rootMsg.content %></div>
+                                        <% } %>
+
+                                        <% 
+                                            let subComments = getDescendants(rootMsg.id, comments); 
+                                            subComments.sort((a,b) => a.id - b.id);
+                                        %>
+
+                                        <% if(subComments.length > 0) { %>
+                                            <div style="margin-top: 15px; padding-top:15px; border-top:1px solid #eee;">
+                                                <% subComments.forEach(function(subMsg) { %>
+                                                    <div style="display: flex; gap: 10px; margin-bottom: 15px;">
+                                                        <div style="flex-shrink: 0;">
+                                                            <img src="<%= subMsg.avatar || '/images/default-avatar.png' %>" 
+                                                                 style="width: 35px; height: 35px; border-radius: 50%; object-fit: cover;"
+                                                                 onerror="this.src='/images/default-avatar.png'">
+                                                        </div>
+                                                        
+                                                        <div style="flex-grow: 1;">
+                                                            <div style="margin-bottom: 3px; font-size: 0.95rem;">
+                                                                <% if(subMsg.is_admin) { %>
+                                                                    <span class="tag" style="background:#ff6b6b; color:white; padding:1px 5px; border-radius:3px; font-size:0.75rem;">博主</span>
+                                                                <% } %>
+                                                                <% if (subMsg.is_admin || subMsg.user_id > 0) { %>
+                                                                    <a href="/user/<%= subMsg.is_admin ? 0 : subMsg.user_id %>" style="text-decoration:none; color:inherit;">
+                                                                      <strong style="color: #333;"><%= subMsg.name %></strong>
+                                                                    </a>
+                                                                  <% } else { %>
+                                                                    <strong style="color: #333;"><%= subMsg.name %></strong>
+                                                                  <% } %>
+                                                                  
+                                                                
+                                                                <span style="color: #999; font-size: 0.8rem;">回复 @<%= getParentName(subMsg.parent_id, comments) %>:</span>
+
+                                                                <span style="float:right; color:#ccc; font-size:0.8rem;">
+                                                                    <%= subMsg.date %>
+                                                                    <% if (locals.currentUser) { %>
+                                                                        <a href="javascript:void(0)" onclick="replyTo('<%= subMsg.id %>', '<%= subMsg.name %>')" style="margin-left:8px; color:#999;">回复</a>
+                                                                         
+                                                                        <% 
+                                                                        const canDeleteSub = currentUser && (
+                                                                            (locals.isAdmin && currentUser.id === 0) ||
+                                                                            (currentUser.id === subMsg.user_id)
+                                                                        );
+                                                                        %>
+
+                                                                        <% if (canDeleteSub && subMsg.is_deleted !== 1) { %>
+                                                                        <a href="/comment/delete/<%= subMsg.id %>"
+                                                                            onclick="return confirm('确定删除？')"
+                                                                            style="margin-left:5px; color:#ff6b6b;">删除</a>
+                                                                        <% } %>
+
+                                                                    <% } %>
+                                                                </span>
+                                                            </div>
+
+                                                            <% if (subMsg.is_deleted === 1) { %>
+                                                                <div style="color: #ccc; font-style: italic; font-size: 0.9rem;">(该回复已删除)</div>
+                                                            <% } else { %>
+                                                                <div style="color: #666; white-space: pre-wrap; word-break: break-word;"><%= subMsg.content %></div>
+                                                            <% } %>
+                                                        </div>
+                                                    </div>
+                                                <% }); %>
+                                            </div>
+                                        <% } %>
+                                    </div>
+                                </li>
+                            <% }); %>
+                        </ul>
+                    <% } else { %>
+                        <p style="color: #888; text-align: center; padding: 20px;">还没有人留言，快来抢沙发吧~</p>
+                    <% } %>
+
+                    <div id="comment-form-wrapper">
+                        <% if (locals.currentUser) { %>
+                            <h4 id="form-title" style="margin-top: 3rem;">📝 发表评论 <span style="font-weight:normal; font-size:0.8rem; color:#888;">(以 <%= currentUser.nickname %> 身份)</span></h4>
+                            
+                            <div id="reply-alert" style="display:none; background:#e6f7ff; border:1px solid #91d5ff; padding:8px 15px; border-radius:4px; margin-bottom:15px; font-size:0.9rem; color:#0050b3;">
+                                正在回复: <strong id="reply-to-name">某人</strong>
+                                <a href="javascript:void(0)" onclick="cancelReply()" style="float:right; color:#ff6b6b; text-decoration:none;">× 取消回复</a>
+                            </div>
+
+                            <form id="comment-form" method="post" action="/post/<%= article.id %>/comment">
+                                <input type="hidden" name="parent_id" id="parent_id" value="0">
+                                <div class="fields">
+                                    <div class="field">
+                                        <textarea name="content" id="message" rows="3" required placeholder="请文明发言..."></textarea>
+                                    </div>
+                                </div>
+                                <ul class="actions">
+                                    <li><input type="submit" value="发表评论" class="primary" /></li>
+                                </ul>
+                            </form>
+                        <% } else { %>
+                            <div style="text-align:center; padding: 3rem; background:#f4f4f4; border-radius:8px; margin-top:2rem;">
+                                <h4 style="color:#666;">登录后参与评论</h4>
+                                <p>加入讨论，与博主互动</p>
+                                <a href="/login-user" class="button primary">去登录 / 注册</a>
+                            </div>
+                        <% } %>
+                    </div>
+                </div>
+
+                <script>
+                    function replyTo(parentId, userName) {
+                        document.getElementById('parent_id').value = parentId;
+                        
+                        var alertBox = document.getElementById('reply-alert');
+                        alertBox.style.display = 'block';
+                        document.getElementById('reply-to-name').innerText = userName;
+                        document.getElementById('form-title').innerText = '📝 回复 ' + userName;
+
+                        // 丝滑滚动
+                        document.getElementById('comment-form').scrollIntoView({ behavior: "smooth", block: "center" });
+                    }
+
+                    function cancelReply() {
+                        document.getElementById('parent_id').value = '0';
+                        document.getElementById('reply-alert').style.display = 'none';
+                        document.getElementById('form-title').innerText = '📝 写下你的想法';
+                    }
+                </script>
+                </section>
+            
+            <div style="text-align: center; margin-bottom: 2rem;">
+                <a href="/" class="button" onclick="if(document.referrer.indexOf(window.location.host) !== -1) { history.back(); return false; }">返回上一页</a>
+            </div>
+
+        </div>
+
+        <div id="copyright">
+            <ul><li>&copy; COPYRIGHT 2018-2025 赵若昕个人主页
+                备案：<a href="https://beian.miit.gov.cn/">豫ICP备2023032851号-4</a></li><li>Designed by: <a href="https://www.yetrotech.com">野裘科技</a>
+            </li></ul>
+        </div>
+
+    </div>
+
+    <div id="toast-notification" style="
+        visibility: hidden;
+        min-width: 250px;
+        background-color: #333;
+        color: #fff;
+        text-align: center;
+        border-radius: 50px;
+        padding: 16px;
+        position: fixed;
+        z-index: 1000;
+        left: 50%;
+        bottom: 30px;
+        transform: translateX(-50%);
+        font-size: 1rem;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        opacity: 0;
+        transition: opacity 0.5s, bottom 0.5s;
+    ">
+        <i class="fa fa-check-circle" style="color: #2ecc71; margin-right: 8px;"></i> 留言提交成功！
+    </div>
+
+    <script>
+        // 页面加载完成后检查 URL 参数
+        document.addEventListener('DOMContentLoaded', function() {
+            const urlParams = new URLSearchParams(window.location.search);
+            if (urlParams.get('status') === 'success') {
+                showToast();
+                
+                // 优雅地清除 URL 中的 ?status=success，防止刷新页面再次触发
+                const newUrl = window.location.protocol + "//" + window.location.host + window.location.pathname + window.location.hash;
+                window.history.replaceState({path: newUrl}, '', newUrl);
+            }
+        });
+
+        function showToast() {
+            var x = document.getElementById("toast-notification");
+            // 显示
+            x.style.visibility = "visible";
+            x.style.opacity = "1";
+            x.style.bottom = "50px"; // 稍微向上浮动一点的效果
+
+            // 3秒后消失
+            setTimeout(function(){ 
+                x.style.opacity = "0";
+                x.style.bottom = "30px";
+                setTimeout(() => { x.style.visibility = "hidden"; }, 500);
+            }, 3000);
+        }
+    </script>
+    
+    <!-- 🔗 分享弹窗（单页：链接 + 二维码海报） -->
+    <div id="shareModal" class="share-modal">
+        <div class="panel">
+        <span class="close-x" id="shareClose">✕</span>
+        <h3>快捷分享</h3>
+    
+        <div class="share-grid">
+            <div class="share-left">
+            <div style="font-weight:700;margin-bottom:8px;">分享链接</div>
+            <div class="row" style="margin-bottom:10px;">
+                <input type="text" id="shareLinkInput" readonly>
+                <a href="javascript:void(0)" class="button small primary" id="copyShareLink">复制链接</a>
+            </div>
+    
+            <div class="row" style="margin-bottom:10px;">
+                <a href="javascript:void(0)" class="button small" id="systemShareBtn">系统分享</a>
+                <a href="javascript:void(0)" class="button small" id="copyPosterBtn">复制海报图片</a>
+            </div>
+    
+            <div class="hint">提示：链接与海报会自动生成（已做缓存，带宽更省）。</div>
+            </div>
+    
+            <div class="share-right">
+            <div style="font-weight:700;margin-bottom:8px;">二维码海报</div>
+            <img id="sharePosterImg" class="poster" alt="二维码海报">
+    
+            <div class="row" style="margin-top:12px;">
+                <a href="javascript:void(0)" class="button small" id="refreshPoster">刷新生成</a>
+                <a href="#" class="button small primary" id="openPoster" target="_blank">打开海报</a>
+                <a href="#" class="button small" id="downloadPoster" download>下载海报</a>
+            </div>
+            </div>
+        </div>
+        </div>
+    </div>
+  
+    
+    <script>
+        (function(){
+          const ARTICLE_ID = <%= article.id %>;
+          const shareBtns = document.querySelectorAll('.shareBtn');
+          const modal = document.getElementById('shareModal');
+          const closeBtn = document.getElementById('shareClose');
+        
+          const linkInput = document.getElementById('shareLinkInput');
+          const copyBtn = document.getElementById('copyShareLink');
+        
+          const posterImg = document.getElementById('sharePosterImg');
+          const refreshPosterBtn = document.getElementById('refreshPoster');
+          const openPoster = document.getElementById('openPoster');
+          const downloadPoster = document.getElementById('downloadPoster');
+        
+          const systemShareBtn = document.getElementById('systemShareBtn');
+          const copyPosterBtn = document.getElementById('copyPosterBtn');
+        
+          let shareData = null;
+        
+          function openModal(){
+                modal.style.display = 'block';
+                setTimeout(() => {
+                    try { linkInput.focus(); linkInput.select(); } catch(e){}
+                }, 30);
+            }
+
+          function closeModal(){ modal.style.display = 'none'; }
+        
+          async function loadShareInfo(){
+            const fallbackUrl = window.location.protocol + '//' + window.location.host + '/post/' + ARTICLE_ID;
+            try{
+              const r = await fetch('/api/share/' + ARTICLE_ID, { cache: 'no-store' });
+              const data = await r.json();
+              if(!data.success) throw new Error(data.error || '分享接口失败');
+              shareData = data;
+        
+              linkInput.value = data.url || fallbackUrl;
+        
+              // 只展示海报（不再展示单独二维码）
+              const posterUrl = (data.poster || ('/share/poster/' + ARTICLE_ID + '.jpg'));
+              posterImg.src = posterUrl + '?v=' + Date.now();
+              openPoster.href = posterUrl;
+              downloadPoster.href = posterUrl;
+              downloadPoster.setAttribute('download', 'poster-' + ARTICLE_ID + '.jpg');
+            }catch(e){
+              linkInput.value = fallbackUrl;
+              posterImg.alt = '海报生成失败：' + (e.message || '');
+              console.log(e);
+            }
+          }
+        
+          async function copyText(text){
+            try{
+              await navigator.clipboard.writeText(text);
+              alert('已复制到剪贴板');
+            }catch(e){
+              const tmp = document.createElement('textarea');
+              tmp.value = text;
+              document.body.appendChild(tmp);
+              tmp.select();
+              document.execCommand('copy');
+              document.body.removeChild(tmp);
+              alert('已复制到剪贴板');
+            }
+          }
+        
+          async function blobToPng(blob){
+            // 优先用 createImageBitmap（Chrome/Edge 很稳）
+            if (window.createImageBitmap) {
+                const bmp = await createImageBitmap(blob);
+                const canvas = document.createElement('canvas');
+                canvas.width = bmp.width;
+                canvas.height = bmp.height;
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(bmp, 0, 0);
+                const pngBlob = await new Promise((resolve, reject) => {
+                canvas.toBlob(b => b ? resolve(b) : reject(new Error('canvas.toBlob 失败')), 'image/png');
+                });
+                return pngBlob;
+            }
+
+            // 兜底：用 <img> + canvas（更兼容）
+            const imgUrl = URL.createObjectURL(blob);
+            try {
+                const img = await new Promise((resolve, reject) => {
+                const im = new Image();
+                im.onload = () => resolve(im);
+                im.onerror = reject;
+                im.src = imgUrl;
+                });
+
+                const canvas = document.createElement('canvas');
+                canvas.width = img.naturalWidth || img.width;
+                canvas.height = img.naturalHeight || img.height;
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(img, 0, 0);
+
+                const pngBlob = await new Promise((resolve, reject) => {
+                canvas.toBlob(b => b ? resolve(b) : reject(new Error('canvas.toBlob 失败')), 'image/png');
+                });
+                return pngBlob;
+            } finally {
+                URL.revokeObjectURL(imgUrl);
+            }
+            }
+
+            async function copyPosterImage(){
+            try{
+                if(!shareData) await loadShareInfo();
+                const posterUrl = shareData?.poster || ('/share/poster/' + ARTICLE_ID + '.jpg');
+
+                // 取到海报 blob（一般是 image/jpeg）
+                const resp = await fetch(posterUrl, { cache: 'no-store' });
+                const blob = await resp.blob();
+
+                if (!(navigator.clipboard && window.ClipboardItem)) {
+                alert('当前浏览器不支持复制图片到剪贴板，请使用“下载海报”或“打开海报”。');
+                return;
+                }
+
+                // ✅ 关键：剪贴板写入优先用 image/png
+                const pngBlob = (blob.type === 'image/png') ? blob : await blobToPng(blob);
+
+                await navigator.clipboard.write([
+                new ClipboardItem({ 'image/png': pngBlob })
+                ]);
+
+                alert('海报图片已复制（PNG 格式），可直接粘贴到微信/QQ/文档');
+            } catch(e){
+                console.log(e);
+                alert('复制失败：' + (e.message || ''));
+            }
+            }
+
+        
+          async function systemShare(){
+            try{
+              if(!shareData) await loadShareInfo();
+              const url = shareData?.url || (window.location.protocol + '//' + window.location.host + '/post/' + ARTICLE_ID);
+              const title = document.querySelector('h1')?.innerText || document.title || '文章分享';
+        
+              if (navigator.share) {
+                // 尝试优先分享海报文件（浏览器支持才行）
+                const posterUrl = shareData?.poster;
+                if (posterUrl) {
+                  const resp = await fetch(posterUrl, { cache: 'no-store' });
+                  const blob = await resp.blob();
+                  const file = new File([blob], `poster-${ARTICLE_ID}.jpg`, { type: blob.type || 'image/jpeg' });
+        
+                  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                    await navigator.share({ title, text: title, files: [file] });
+                    return;
+                  }
+                }
+        
+                // 不支持 files 就分享链接
+                await navigator.share({ title, text: title, url });
+              } else {
+                // 桌面端多数不支持系统分享：退化为复制链接
+                await copyText(url);
+              }
+            } catch(e){
+              console.log(e);
+              alert('系统分享失败：' + (e.message || ''));
+            }
+          }
+        
+          // 入口：点击“分享”
+          if (shareBtns && shareBtns.length) {
+            shareBtns.forEach(btn => {
+                btn.addEventListener('click', async (e) => {
+                e.preventDefault?.();
+                openModal();
+                await loadShareInfo();
+                });
+            });
+            }
+        
+          closeBtn.addEventListener('click', closeModal);
+          modal.addEventListener('click', (e)=>{ if(e.target === modal) closeModal(); });
+        
+          copyBtn.addEventListener('click', ()=>copyText(linkInput.value || ''));
+        
+          refreshPosterBtn.addEventListener('click', async ()=>{
+            if(!shareData) await loadShareInfo();
+            const base = shareData?.poster || ('/share/poster/' + ARTICLE_ID + '.jpg');
+            posterImg.src = base + '?refresh=1&v=' + Date.now();
+            openPoster.href = base + '?refresh=1';
+            downloadPoster.href = base + '?refresh=1';
+            alert('已刷新生成（可能需要1-2秒加载）');
+          });
+        
+          systemShareBtn.addEventListener('click', systemShare);
+          copyPosterBtn.addEventListener('click', copyPosterImage);
+        })();
+        </script>
+        
+  
+    <script src="/assets/js/jquery.min.js"></script>
+    <script src="/assets/js/jquery.scrollex.min.js"></script>
+    <script src="/assets/js/jquery.scrolly.min.js"></script>
+    <script src="/assets/js/browser.min.js"></script>
+    <script src="/assets/js/breakpoints.min.js"></script>
+    <script src="/assets/js/util.js"></script>
+    <script src="/assets/js/main.js"></script>
+
+</body>
+</html>

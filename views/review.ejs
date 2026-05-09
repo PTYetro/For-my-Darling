@@ -1,0 +1,90 @@
+<!DOCTYPE HTML>
+<html>
+<head>
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
+  <link rel="manifest" href="/site.webmanifest">
+  <meta charset="utf-8" />
+  <title>审核文章 - <%= article.title %></title>
+  <link rel="stylesheet" href="/assets/css/main.css" />
+  <style>
+    body { background:#f7f9fc; color:#333; margin:0; }
+    .wrap { max-width: 1100px; margin: 20px auto; padding: 0 20px; }
+    .card { background:white; padding:20px; border-radius:8px; box-shadow:0 2px 10px rgba(0,0,0,0.05); }
+    .meta { display:flex; gap:15px; flex-wrap:wrap; color:#666; font-size:14px; margin:10px 0 20px; }
+    .tag { display:inline-block; padding:2px 8px; border-radius:6px; background:#f39c12; color:#fff; font-size:12px; }
+    .cover { width:100%; max-height:420px; object-fit:cover; border-radius:8px; margin:10px 0 20px; }
+    .content { background:#fff; border:1px solid #eee; border-radius:8px; padding:20px; }
+    .actions { display:flex; gap:12px; justify-content:flex-end; margin-top:15px; }
+    textarea { width:100%; padding:10px; border:1px solid #ddd; border-radius:8px; background:#fafafa; }
+    .btn { padding:10px 16px; border:none; border-radius:8px; cursor:pointer; }
+    .btn-approve { background:#2ecc71; color:white; }
+    .btn-reject { background:#e74c3c; color:white; }
+    .btn-back { background:#ddd; color:#333; text-decoration:none; display:inline-block; padding:10px 16px; border-radius:8px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+        <h2 style="margin:0;">🧾 审核文章预览</h2>
+        <a class="btn-back" href="/admin?st=pending#article-list">← 返回待审核列表</a>
+      </div>
+
+      <h3 style="margin:15px 0 5px;"><%= article.title %></h3>
+
+      <div class="meta">
+        <div>分类：<strong><%= categoryName %></strong></div>
+        <div>投稿时间：<strong><%= (article.created_at && String(article.created_at).trim()) ? article.created_at : article.date %></strong></div>
+        <div>
+          作者：
+          <% if(article.author_id === 0) { %>
+            <%= (settings && settings.blogger_nickname && String(settings.blogger_nickname).trim())
+            ? settings.blogger_nickname
+            : '赵若昕(博主)' %>
+
+          <% } else { %>
+            <strong><%= article.author_nickname || ('用户#' + article.author_id) %></strong>
+            <span style="color:#999;">（<%= article.author_email || '' %>）</span>
+          <% } %>
+        </div>
+        <div>状态：
+          <% if(article.status === 0) { %><span class="tag">待审核</span><% } %>
+          <% if(article.status === 1) { %><span class="tag" style="background:#2ecc71;">已发布</span><% } %>
+          <% if(article.status === 2) { %><span class="tag" style="background:#e74c3c;">已驳回</span><% } %>
+        </div>
+      </div>
+
+      <% if(article.image) { %>
+        <img class="cover" src="/<%= article.image %>" alt="cover" />
+      <% } %>
+
+      <div class="content">
+        <%- article.content %>
+      </div>
+
+      <hr style="margin:20px 0; border:0; border-top:1px dashed #ddd;" />
+
+      <form action="/admin/review/<%= article.id %>/reject" method="POST">
+        <label style="display:block; font-weight:700; margin-bottom:6px;">驳回原因（可留空）</label>
+        <textarea name="reject_reason" rows="4" placeholder="例如：内容不符合主题 / 图片不清晰 / 需要补充信息..."><%= article.reject_reason || '' %></textarea>
+
+        <div class="actions">
+          <form action="/admin/review/<%= article.id %>/approve" method="POST" style="display:inline;">
+            <!-- 这里不用，避免嵌套form冲突 -->
+          </form>
+          <button type="submit" class="btn btn-reject" onclick="return confirm('确定驳回该文章吗？')">审核不通过</button>
+        </div>
+      </form>
+
+      <form action="/admin/review/<%= article.id %>/approve" method="POST" style="margin-top:-52px;">
+        <div class="actions">
+          <button type="submit" class="btn btn-approve" onclick="return confirm('确定通过并发布该文章吗？')">文章通过并发布</button>
+        </div>
+      </form>
+
+    </div>
+  </div>
+</body>
+</html>

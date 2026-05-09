@@ -1,0 +1,102 @@
+<!DOCTYPE HTML>
+<html>
+<head>
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
+    <link rel="manifest" href="/site.webmanifest">
+    <title>用户注册 - <%= settings.site_title %></title>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
+    <link rel="stylesheet" href="/assets/css/main.css" />
+    <style>
+        body { display: flex; justify-content: center; align-items: center; min-height: 100vh; background-color: #f4f4f4; margin: 0; }
+        .auth-box { background: white; padding: 2rem 3rem; border-radius: 8px; box-shadow: 0 4px 20px rgba(0,0,0,0.1); width: 100%; max-width: 400px; text-align: center; }
+        .auth-box h2 { margin-bottom: 1.5rem; color: #212931; }
+        .auth-box input, .auth-box select { margin-bottom: 1rem; width: 100%; border: 2px solid #eee; background: #fafafa; padding: 0.8rem; border-radius: 4px; }
+        .auth-box button { width: 100%; }
+        .code-group { display: flex; gap: 10px; margin-bottom: 1rem; }
+        .code-group input { margin-bottom: 0; }
+        .code-group button { width: 40%; font-size: 0.8rem; padding: 0; }
+        .error-msg { color: #e74c3c; margin-bottom: 1rem; display: block; font-size: 0.9rem; }
+        .links { margin-top: 1rem; font-size: 0.8rem; color: #aaa; }
+        .links a { border-bottom: none; color: #18bfef; }
+    </style>
+</head>
+<body>
+    <div class="auth-box">
+        <h2>📝 注册新账号</h2>
+        <div id="error-box" class="error-msg" style="display:none;"></div>
+        
+        <form id="register-form">
+            <input type="email" name="email" id="email" placeholder="邮箱地址 (用于接收验证码)" required>
+            
+            <div class="code-group">
+                <input type="text" name="code" placeholder="邮箱验证码" required>
+                <button type="button" id="send-code-btn" class="primary small">获取验证码</button>
+            </div>
+
+            <input type="text" name="nickname" placeholder="昵称 (展示在评论区)" required>
+            
+            <select name="gender">
+                <option value="secret">保密</option>
+                <option value="male">男</option>
+                <option value="female">女</option>
+            </select>
+
+            <input type="password" name="password" placeholder="设置密码 (至少6位)" required minlength="6">
+            
+            <button type="submit" class="primary">立即注册</button>
+        </form>
+        <div class="links">
+            已有账号？ <a href="/login-user">去登录</a> | <a href="/">返回首页</a>
+        </div>
+    </div>
+
+    <script src="/assets/js/jquery.min.js"></script>
+    <script>
+        // 发送验证码逻辑
+        $('#send-code-btn').click(function() {
+            var email = $('#email').val();
+            if(!email) return alert('请先填写邮箱地址');
+            
+            var $btn = $(this);
+            $btn.prop('disabled', true).text('发送中...');
+
+            $.post('/api/send-code', { email: email }, function(res) {
+                if(res.success) {
+                    alert('验证码已发送，请查收邮件');
+                    var count = 60;
+                    var timer = setInterval(function() {
+                        count--;
+                        $btn.text(count + 's后重发');
+                        if(count <= 0) {
+                            clearInterval(timer);
+                            $btn.prop('disabled', false).text('获取验证码');
+                        }
+                    }, 1000);
+                } else {
+                    alert(res.error);
+                    $btn.prop('disabled', false).text('获取验证码');
+                }
+            }).fail(function() {
+                alert('网络错误，请重试');
+                $btn.prop('disabled', false).text('获取验证码');
+            });
+        });
+
+        // 注册提交逻辑
+        $('#register-form').submit(function(e) {
+            e.preventDefault();
+            $.post('/register', $(this).serialize(), function(res) {
+                if(res.success) {
+                    alert('注册成功！快去登录吧');
+                    window.location.href = '/login-user';
+                } else {
+                    $('#error-box').text(res.error).show();
+                }
+            });
+        });
+    </script>
+</body>
+</html>
